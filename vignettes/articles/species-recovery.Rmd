@@ -1,0 +1,213 @@
+---
+title: "Can Maxent recover a niche? From virtual events to a wild hummingbird"
+description: "Simulate a species, recover its map and niche widths, profile a coefficient, then repeat the analysis on Abeillia abeillei."
+---
+
+One way to check a species distribution model is to give it a species
+whose niche we know, but let it see only the landscape and a sample of
+locations. Can it recover **where** the species occurs, **which environmental
+conditions** it favors, and **how precisely** we can estimate that response?
+Then comes the harder test: what can we still say when we no longer know the truth?
+
+This follows the simulate--fit--profile approach of the
+[xsdm fitting tutorial](https://github.com/xsdm-project/xsdm/blob/main/vignettes/01-how_to_fit.Rmd).
+The sampling question is different: here we condition on the number of
+records and model **where an event falls**, not presence/absence or detection.
+Both examples run with the installed `xmaxent` package and its dependencies.
+No downloads, API keys, or Java installation are needed.
+
+```{r setup, message=FALSE}
+library(xmaxent)
+library(terra)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4)
+```
+
+## 1. Invent a landscape and a species
+
+Build a small rectangular landscape. Temperature increases mostly from
+west to east; moisture increases mostly from south to north. Coordinates
+are arbitrary, cells are equal in area and survey effort is constant.
+
+```{r landscape}
+land <- rast(nrows = 36, ncols = 46, xmin = 0, xmax = 46, ymin = 0, ymax = 36, crs = "")
+xy <- xyFromCell(land, seq_len(ncell(land)))
+land <- c(setValues(land, 10 + 0.35 * xy[, 1] + 0.08 * xy[, 2]),
+          setValues(land, 40 + 1.15 * xy[, 2] + 0.25 * xy[, 1]))
+names(land) <- c("temp", "wet")
+mu <- c(temp = 21, wet = 64)
+width <- c(temp = 3, wet = 8)
+
+set.seed(180)
+sp <- maxent_vsp(land, optimum = mu, breadth = width, n = 800)
+head(sp$occurrences)
+```
+
+`maxent_vsp()` turns each cell's distance from the optimum into a Gaussian
+relative intensity, normalizes over finite cells, and samples from that map
+with replacement. Two events in the same cell are two observations, not
+two background cells. `sp$cells` gives **one-based raster cell numbers**;
+`sp$sample_indices` gives **zero-based positions** in `sp$env_vals`, ready
+to pass to xmaxent. These indices are not interchangeable on a masked raster.
+
+## 2. Fit without looking at the truth
+
+We choose a linear and a quadratic term for each environmental variable.
+This choice is deliberate: the log of a Gaussian niche is quadratic, so an
+unsuccessful recovery cannot be blamed on a dictionary missing its shape.
+The helper never receives the true map or niche parameters.
+
+```{r fit}
+fit_lq <- function(env, events) {
+    features <- maxent_generate_features(env, types = c("linear", "quadratic"))
+    fs <- maxent_featured_space(nrow(env), events, features)
+    fit <- maxent_fit(fs, optimizer = "newton", beta_multiplier = 0.1)
+    stopifnot(fit$converged)
+    mle <- maxent_refit(fs, fit)
+    stopifnot(mle$converged, !mle$separation_suspected, mle$rank == length(mle$active))
+    # maxent_refit leaves fs at the unpenalized coefficients.
+    list(space = fs, mle = mle, mass = maxent_get_weights(fs))
+}
+virtual <- fit_lq(sp$env_vals, sp$sample_indices)
+```
+
+The first fit regularizes the coefficients. The second maximizes the
+**unpenalized** event log likelihood on its active set. If the refit signals
+separation or lacks rank, do not use its curvature for inference.
+
+## 3. Check the recovery in two different ways
+
+Plot **probability mass per cell** on the same color scale. The dots are
+sampled events; the smooth surface on the left was never supplied to the fit.
+
+```{r recovery-maps, fig.cap="Known and recovered event mass on a common scale. Points are sampled locations; overlapping events may coincide."}
+on_map <- function(template, cells, mass) {
+    out <- rep(NA_real_, ncell(template))
+    out[cells] <- mass
+    setValues(template[[1]], out)
+}
+recovered <- on_map(land, sp$cells, virtual$mass)
+p <- as.numeric(values(sp$truth))[sp$cells]
+scale <- c(0, max(p, virtual$mass))
+ink <- hcl.colors(80, "YlGnBu", rev = TRUE)
+par(mfrow = c(1, 2), mar = c(2, 2, 2, 3))
+plot(sp$truth, col = ink, range = scale, main = "Generating map", axes = FALSE)
+points(sp$occurrences$x, sp$occurrences$y, pch = 16, cex = 0.18)
+plot(recovered, col = ink, range = scale, main = "Recovered map", axes = FALSE)
+```
+
+How much information did the fit recover? The KL divergence
+$\sum_i p_i\log(p_i/\hat p_i)$ is zero for an exact map. We can compute
+it here because we know $p$. Separately, score a *fresh* sample of events
+against both the fitted distribution and a uniform null.
+
+```{r recovery-scores}
+test <- maxent_vsp(land, optimum = mu, breadth = width, n = 500)
+at <- test$sample_indices + 1L
+c(KL_fitted = sum(p * log(p / virtual$mass)),
+  KL_uniform = sum(p * log(p * length(p))),
+  test_gain_nats_per_event = mean(log(virtual$mass[at] * length(p))))
+```
+
+There is also an answer in the original environmental units. For a normalized
+predictor $z=(x-a)/r$, the fitted log intensity is $Lz+Qz^2$ plus a constant.
+If $Q<0$, its peak is at $a-rL/(2Q)$ and its Gaussian width is
+$r/\sqrt{-2Q}$. These formulas apply to this additive LQ model, not to
+arbitrary hinges, interactions or monotone responses.
+
+```{r niche-parameters}
+coefs <- maxent_extract_lambdas(list(model = virtual$space))
+params <- do.call(rbind, lapply(names(mu), function(v) {
+    x <- sp$env_vals[[v]]
+    L <- unname(coefs[paste0(v, "_linear")])
+    Q <- unname(coefs[paste0(v, "_quadratic")])
+    r <- diff(range(x))
+    data.frame(variable = v, true_peak = mu[[v]], fitted_peak = min(x) - r * L / (2 * Q),
+               true_width = width[[v]], fitted_width = r / sqrt(-2 * Q))
+}))
+knitr::kable(params, digits = 2)
+```
+
+## 4. How sharp is the maximum?
+
+For every candidate value $t$ of `temp_quadratic`, fix that coefficient
+and **reoptimize all other active coefficients**. A slice holding the
+other coefficients fixed would generally look too sharp. We plot the
+profile relative to its maximum so that the peak is at zero.
+
+```{r profile, fig.cap="Solid: reoptimized log likelihood. Dashed: local quadratic approximation. Vertical line: generating coefficient, knowable only for the virtual species."}
+vp <- maxent_profile(virtual$space, virtual$mle, "temp_quadratic")
+draw_profile <- function(pr, title) {
+    d <- pr$table
+    plot(d$value, d$relative, type = "l", lwd = 2, col = "#006B64",
+         xlab = pr$feature, ylab = "Log likelihood minus maximum", main = title)
+    lines(d$value, 0.5 * pr$curvature * (d$value - pr$estimate)^2, lty = 2)
+    abline(h = -qchisq(0.95, df = 1) / 2, col = "grey55", lty = 3)
+    points(pr$estimate, 0, pch = 19)
+}
+draw_profile(vp, "Temperature response of the virtual species")
+Q_true <- -diff(range(sp$env_vals$temp))^2 / (2 * width["temp"]^2)
+abline(v = Q_true, col = "#AB4D20")
+c(MLE = vp$estimate, curvature = vp$curvature, local_SE = vp$se)
+```
+
+The reported curvature is $\ell_p''(\hat t)=-1/(I^{-1})_{jj}$, where $I$
+is the observed information of the active refit. A narrower peak indicates
+greater precision **in the same parameterization**. The dashed curve should
+be close near the maximum, not necessarily in the tails. Crossings of the
+dotted line (a drop of about 1.92) give an approximate 95% likelihood-ratio
+interval for one regular parameter. This is conditional on the active
+model; neither feature selection nor spatial dependence is accounted for.
+
+## 5. Repeat on a wild species
+
+The package includes occurrence records and two climate layers for the
+emerald-chinned hummingbird, *Abeillia abeillei*. Define the support once
+from complete raster cells, then map records into it. Keep repeated records
+as events, exactly as in the simulation.
+
+```{r hummingbird}
+r <- unwrap(readRDS(system.file("extdata", "stack_1_12_crop.rds", package = "xmaxent")))
+v <- values(r)
+cells <- which(complete.cases(v))
+env <- as.data.frame(v[cells, , drop = FALSE])
+data(example_occ_df, package = "xmaxent")
+records <- cellFromXY(r, example_occ_df[c("long", "lat")])
+idx <- as.integer(na.omit(match(records, cells))) - 1L
+bird <- fit_lq(env, idx)
+c(records_used = length(idx), records_excluded = sum(is.na(match(records, cells))),
+  occupied_cells = length(unique(idx)), support_cells = nrow(env),
+  log_likelihood = as.numeric(logLik(bird$mle)))
+```
+
+```{r real-map-profile, fig.cap="Left: relative allocation of hummingbird records among the finite cells. Right: profile of the active temperature quadratic in the relaxed model."}
+bp <- maxent_profile(bird$space, bird$mle, paste0(names(env)[1], "_quadratic"))
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 2))
+plot(on_map(r, cells, bird$mass), main = "Hummingbird event mass", col = ink)
+points(xyFromCell(r, cells[idx + 1L]), pch = 16, cex = 0.35)
+draw_profile(bp, "Temperature curvature")
+```
+
+There is **no known true map** here. Rather than reporting a fictitious
+recovery error, ask whether the model ranks and allocates events in
+territory excluded from fitting. Split finite cells into three latitude
+bands without using event labels. Use the same LQ specification and beta
+in all bands; these transfer scores evaluate the regularized fits, not the
+full-data relaxed fit used for the profile.
+
+```{r real-transfer}
+lat <- xyFromCell(r, cells)[, 2]
+blocks <- 1L + findInterval(lat, quantile(lat, c(1/3, 2/3)))
+cv <- maxent_spatial_cv(env, idx, blocks, feature_sets = list(lq = c("linear", "quadratic")),
+                        betas = 0.1, optimizer = "newton")
+knitr::kable(cv$folds[, c("block", "n_test", "converged", "gain_over_null", "test_auc")],
+             digits = 3)
+```
+
+Read `gain_over_null` as mean extra log probability per event relative to
+uniform cell mass **in that same held-out band**. A negative gain is possible
+even with above-chance AUC: ranking locations is not the same as assigning
+them the right amount of mass. The three bands are an illustration, not a
+claim of independent replicates. For a field study, justify the accessible
+area, cell area and effort weights, and the block or buffer size before
+interpreting transfer. A precise full-data profile is not a substitute
+for that test.

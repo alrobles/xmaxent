@@ -1,0 +1,17 @@
+.Rhistory
+.RData
+.Rproj.user/
+*.o
+*.so
+*.dll
+*.a
+*.dylib
+*.tar.gz
+*.Rcheck/
+/outputs/
+/build/
+/pkgdown-site/
+/src/Makevars
+/src/cpp/build/
+/java/classes/
+/benchmarks/results.md

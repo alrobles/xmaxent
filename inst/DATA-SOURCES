@@ -1,0 +1,24 @@
+Example data provenance
+=======================
+
+The packaged coordinates (data/example_occ_df.rda) and cropped climate
+layers (inst/extdata/stack_1_12_crop.rds) are unchanged copies of the
+public maxentcpp 1.0.0 example, at the following source revision:
+https://github.com/alrobles/maxentcpp/tree/4b898a94d3c2374314804c6fa8b8e2302de2f26e
+
+File                                 Upstream Git blob (SHA-1)
+data/example_occ_df.rda              ed84be7a1efa3b2c798fc3bbff08f4769be50b25
+inst/extdata/stack_1_12_crop.rds     f3d20be48192e0ae14d535c35286a1d65228c3aa
+
+Records: 73 cleaned GBIF locations of Abeillia abeillei. The source
+package cites https://doi.org/10.1016/j.ecolmodel.2021.109823 for the
+worked example; this is a paper DOI, not a GBIF download DOI.
+Climate: WorldClim annual mean temperature and annual precipitation
+(BIO1 and BIO12), as cropped and packaged by maxentcpp. Consult
+https://www.worldclim.org/ for the original climate data and terms.
+The source example does not specify a WorldClim release or individual
+GBIF dataset licenses. No new license for third-party data is asserted.
+
+The golden trajectories are reference output for the numerical tests.
+The feature-comparison results can be recreated with the bundled
+scripts/feature_comparison.R (installed under the package directory).

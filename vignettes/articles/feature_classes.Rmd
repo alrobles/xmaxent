@@ -1,0 +1,587 @@
+---
+title: "Choosing Feature Classes: A Comparison Study"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5
+)
+```
+
+`xmaxent` ships more feature classes than Java Maxent: in addition to
+linear, quadratic, product, threshold and hinge it offers
+**smooth hinges**, **monotone I-splines** and **B-spline / natural-spline**
+bases with a **group penalty**.
+This article reports what those extra classes buy, using the comparison study
+in `inst/scripts/feature_comparison.R`: six feature sets, fitted on the same
+background and the same presences, scored on a simulation with a known truth
+and on the *Abeillia abeillei* example data.
+
+The short answer: any basis that can curve beats plain linear features, the
+differences among the curved bases are inside the noise of five seeds, and the
+group-penalised splines cannot be scored honestly on this path yet.
+The article also documents a **metric trap** that is easy to fall into when
+comparing presence-only models.
+
+## Why feature classes matter
+
+### Maxent is a fixed dictionary
+
+Maxent fits a Gibbs distribution
+
+$$
+P(x) = \frac{1}{Z}\exp\left(\sum_j \lambda_j f_j(x)\right)
+$$
+
+whose only flexibility is the **dictionary** $\{f_j\}$: the feature classes and
+the knots. The optimizer finds $\lambda$ for a dictionary it is given, so the
+modelling decision is the dictionary, not the solver. Java Maxent
+(Phillips, Anderson & Schapire 2006) offers five transformations of each
+variable:
+
+| Feature | Shape | Under an L1 penalty |
+|---|---|---|
+| linear | monotone ramp on [0, 1] | one coefficient: "more is better" or "less is better" |
+| quadratic | parabola on [0, 1] | one coefficient: unimodal or U-shaped |
+| product | bilinear interaction | one coefficient per variable pair |
+| threshold | step at a knot | a hard limit |
+| hinge | 0 on one side of a knot, linear on the other | one coefficient per knot and side |
+
+### Hinges are sparse corners, which is why L1 gives them meaning
+
+A hinge is **exactly zero on one side of its knot**. With $k$ knots per
+variable, a pair of hinges (forward and reverse) spans a piecewise-linear
+response, and each coefficient describes one localized corner: if
+$\lambda_j = 0$ the corner does not exist; if it is non-zero, the response
+bends at that knot and is flat elsewhere. The L1 penalty sets coefficients
+*exactly* to zero, so the selected hinge set reads directly as a
+piecewise-linear response curve with interpretable breakpoints. That is the
+lasso view of Maxent's generalized regularization
+(Dudík, Phillips & Schapire 2007).
+
+A B-spline basis has the opposite geometry. Each basis function is a bump
+supported on a few knot spans, so zeroing one coefficient **dents** the curve
+in the middle of the variable's range: the fitted response is no longer smooth
+and the individual coefficients have no ecological reading. This is the reason
+`xmaxent` refuses `penalty = "lasso"` for `bspline`/`nspline` features
+(`maxent_fit()` errors) and only fits them with `penalty = "group"`, where the
+whole basis of a variable is switched on or off together
+(Yuan & Lin 2006). Grouping makes the penalty interpretable, but it costs
+resolution: a variable either gets a full spline or none.
+
+### Smooth hinges: the same sparsity, without the kink
+
+`smooth_hinge` replaces the corner by a cubic transition over a window of
+half-width $h$ around the knot,
+
+$$
+H(x) = \begin{cases}
+0 & x \le k - h\\
+2h\left(u^3 - u^4/2\right),\; u = \dfrac{x - (k - h)}{2h} & k - h < x < k + h\\
+x - k & x \ge k + h
+\end{cases}
+$$
+
+which is zero on one side, linear on the other, and **C2 at both joins**.
+The support is the same as a hinge's, so the L1 penalty keeps the same
+meaning (a corner that is either present or absent), and the response no
+longer has a kink. `smooth_width` sets $h$ in units of half the knot spacing;
+`n_hinges` sets the number of knots exactly as for `hinge`.
+
+### I-splines: monotone by construction
+
+I-splines (Ramsay 1988) are a basis of functions that each rise from 0 to 1,
+so a linear combination with **non-negative coefficients is monotone**. In
+`xmaxent` this is exposed as `monotone = c(bio12 = "increasing")`: every
+I-spline coefficient of that variable is sign-constrained during fitting, and
+the response is guaranteed monotone in it. That is the right tool when the
+ecology says "more is better" (or worse) and the fit should not be allowed to
+invent a wiggle — for example a species whose range edge is set by a minimum
+precipitation. I-splines are not a sparsity device: the sign constraint, not
+L1, is what shapes the fit, and a variable given a monotone constraint is
+excluded from product features.
+
+### What the study compares
+
+Six feature sets, each fitted at its own selected penalty strength:
+
+| Label | Feature types | Penalty |
+|---|---|---|
+| `linear` | `linear` | lasso |
+| `lqh` | `linear`, `quadratic`, `hinge` (8 knots) | lasso |
+| `lqs` | `linear`, `quadratic`, `smooth_hinge` (8 knots) | lasso |
+| `lqi_mono` | `linear`, `quadratic`, `ispline`; second variable constrained increasing | lasso |
+| `bspline_grp` | `bspline` (5 interior knots) | group |
+| `nspline_grp` | `nspline` (5 interior knots) | group |
+
+## Protocol
+
+All six sets are fitted with the **same** background points and the same
+presences, because the log-likelihood is a multinomial likelihood over the
+background cells: only then is AICc comparable across models.
+
+```r
+maxent_path(fs, type = "relaxed", criterion = "AICc",
+            optimizer = "newton", betas = 2^seq(3, -3, by = -0.5),
+            penalty = "lasso")   # or "group" for the spline bases
+```
+
+Four ingredients make the comparison honest:
+
+1. **Relaxed lasso** (Meinshausen 2007). Each penalised fit on the $\beta$
+   grid is followed by an *unpenalised* refit on its active set — the
+   presence-only form of the same device used by Fithian & Hastie (2013).
+   The likelihood that goes into AICc is therefore a real maximum-likelihood
+   value, not the shrunken one — otherwise AICc would compare models that were
+   deliberately shrunk by different amounts. With `type = "penalized"` the
+   reported df is the number of non-zero coefficients (Zou, Hastie &
+   Tibshirani 2007); with `type = "relaxed"` it is the **numerical rank of the
+   refit information matrix**, which is what the likelihood actually spends.
+2. **Separation checks.** The unpenalised MLE exists only if the presence mean
+   of the active features lies in the interior of the background feature hull.
+   When it does not, $\lambda \to \infty$ and the optimizer can still
+   "converge", reporting a meaningless likelihood supremum. `maxent_refit()`
+   runs three diagnostics and reports the first that fires:
+   `"coordinate"` (an active feature has all presences at a background
+   extreme — an exact sufficient condition for non-existence),
+   `"boundary"` (the fitted direction leaves a hull gap below `1e-6`) and
+   `"divergent"` (a refit at a 1000x tighter tolerance still moves the
+   log-density by more than 0.5). Flagged rows are excluded from selection.
+3. **A fallback rule.** If no path row is eligible, the study reports the
+   penalised fit at the smallest $\beta$ that converged and marks
+   `selection = "fallback"`. The selected row is never the intercept-only
+   model (`df = 0`); if that is all that is left, `maxent_path()` returns
+   `selected = NA` and warns, and the fallback then reports the **null model**
+   — which is what happens for natural splines on the real data below.
+4. **Scoring.** Predictive performance uses the selected model's own lambdas
+   (no extra refit) on 5000 fresh test draws, and is reported as both
+   directions of the KL divergence and as AUC (presences vs. test
+   background). Plain held-out log-likelihood is reported too — and then
+   shown to be misleading, in its own section.
+
+The simulation: four standardised variables with
+$\mathrm{cor}(\text{bio1}, \text{bio2}) = 0.4$, 20 000 background draws and
+5000 fresh test draws from the same distribution; truth
+$\eta = 2\,g(\text{bio1}) + 1.2\,h(\text{bio2})$ with $g$ a smooth unimodal
+bump and $h$ monotone increasing; `bio3` and `bio4` carry **no** signal.
+Presences are 300 rejection-sampled draws *from the background draws*, so
+presences are a subset of the background (as Maxent requires) and the presence
+distribution is exactly the true density; the realised acceptance rate is
+recorded as `prevalence` (7.5% here). Forcing a higher prevalence would mean
+sampling $\min(w, c)$ instead of $w$ and would bias the very distribution used
+for scoring, so it is not done.
+
+**Known limitation.** `xmaxent` features are bound to the data vector they were
+generated from, so feature parameters (min/max normalisation, knot positions)
+are computed once on the pooled `c(background, test)` vector rather than on the
+background alone. With 20 000 background and 5000 test draws this shifts ranges
+and knots by a fraction of a percent and affects all six models identically, so
+the comparison stays fair, but it is not strictly leakage-free.
+
+## Simulation with known truth
+
+The table below is read from the study artifact, `inst/extdata/feature_comparison.rds`
+(5 seeds per feature set; the study is *not* re-run here):
+
+```{r, message = FALSE}
+rds <- system.file("extdata", "feature_comparison.rds", package = "xmaxent")
+cmp <- readRDS(rds)
+sim <- cmp[cmp$dataset == "sim", ]
+real <- cmp[cmp$dataset == "real", ]
+
+models <- c("linear", "lqh", "lqs", "lqi_mono", "bspline_grp", "nspline_grp")
+labels <- c(
+    linear      = "linear",
+    lqh         = "linear + quadratic + hinge",
+    lqs         = "linear + quadratic + smooth hinge",
+    lqi_mono    = "linear + quadratic + monotone I-spline",
+    bspline_grp = "B-spline + group lasso",
+    nspline_grp = "natural spline + group lasso")
+
+# "mean +- sd" over the seeds that produced a scorable fit
+pm <- function(x, d = 3) {
+    x <- x[!is.na(x)]
+    sprintf(paste0("%.", d, "f \u00b1 %.", d, "f"), mean(x), stats::sd(x))
+}
+by_model <- function(col, d = 3) {
+    sapply(models, function(m) pm(sim[[col]][sim$model == m], d),
+           USE.NAMES = FALSE)
+}
+n_scored <- function(m) sum(!is.na(sim$kl_tm[sim$model == m]))
+
+sim_tab <- data.frame(
+    "Feature set"      = unname(labels[models]),
+    "Features"         = as.integer(sapply(models, function(m)
+        unique(sim$n_features[sim$model == m]))),
+    "df"               = by_model("df", 1),
+    "KL(true||model)"  = by_model("kl_tm"),
+    "KL(model||true)"  = by_model("kl_mt"),
+    "AUC"              = by_model("auc"),
+    "Noise kept"       = sapply(models, function(m) {
+        d <- sim[sim$model == m, ]
+        sprintf("%d/%d", sum(d$noise_selected, na.rm = TRUE),
+                sum(!is.na(d$noise_selected)))
+    }),
+    "Scored seeds"     = sapply(models, n_scored),
+    check.names = FALSE)
+knitr::kable(sim_tab, row.names = FALSE)
+```
+
+`KL(true||model)` and `KL(model||true)` are the two directions of the
+divergence between the true density and the model density on the test set;
+`AUC` is discrimination between presences and test background; `Noise kept` is
+the number of seeds whose selected model gave a non-zero coefficient to
+`bio3` or `bio4` (the two variables that carry no signal). The oracle AUC of
+the true density is `r sprintf("%.3f", mean(sim$auc_oracle, na.rm = TRUE))`
+(per-seed range
+`r sprintf("%.3f", min(sim$auc_oracle, na.rm = TRUE))`--`r sprintf("%.3f", max(sim$auc_oracle, na.rm = TRUE))`),
+so no model can beat that on this sampling design.
+
+```{r, fig.cap = "Mean AUC on the test set, error bars +/- 1 sd over the seeds with a scorable fit, against the oracle AUC of the true density. 'lq' is linear + quadratic. The y axis starts at 0.5 (random discrimination).", fig.width = 7, fig.height = 4.5}
+auc_m  <- sapply(models, function(m) mean(sim$auc[sim$model == m], na.rm = TRUE))
+auc_s  <- sapply(models, function(m) stats::sd(sim$auc[sim$model == m], na.rm = TRUE))
+oracle <- mean(sim$auc_oracle, na.rm = TRUE)
+short  <- c("linear", "lq+hinge", "lq+smooth_hinge", "lq+I-spline",
+            "bspline+group", "nspline+group")
+
+auc_plot <- function() {
+    op <- par(mar = c(5.5, 4.2, 2.5, 1))
+    on.exit(par(op), add = TRUE)
+    x <- seq_along(models)
+    plot(x, auc_m, type = "n", xaxt = "n", xlim = c(0.5, length(x) + 0.5),
+         ylim = c(0.5, 0.8), xlab = "", cex.axis = 0.9,
+         ylab = "AUC (presences vs. test background)",
+         main = "Discrimination on the test set")
+    abline(h = seq(0.55, 0.80, by = 0.05), col = "grey90")
+    axis(1, at = x, labels = short, cex.axis = 0.8)
+    points(x, auc_m, pch = 19, cex = 1.3)
+    arrows(x, auc_m - auc_s, x, auc_m + auc_s, angle = 90, code = 3,
+           length = 0.05)
+    abline(h = oracle, lty = 2, lwd = 2)
+    text(length(x) + 0.4, oracle, sprintf("oracle %.3f", oracle),
+         adj = c(1, -0.5), cex = 0.8)
+}
+
+auc_plot()
+```
+
+What the numbers say:
+
+- **Curved bases win, and by a lot.** Plain linear features reach AUC
+  `r sprintf("%.3f", mean(sim$auc[sim$model == "linear"]))` and
+  `KL(true||model)` `r sprintf("%.3f", mean(sim$kl_tm[sim$model == "linear"]))`;
+  the hinge, smooth-hinge and I-spline sets beat that on both by a wide
+  margin, and even the two group-spline fallbacks have a lower KL in both
+  directions — though the natural-spline fallback is close enough to the null
+  model to be worse on AUC. The truth has a unimodal bump that a single
+  linear coefficient cannot represent, and no amount of regularization fixes
+  a wrong dictionary.
+- **Smooth hinge is the best of the curved sets** on both KL directions
+  (`r sprintf("%.3f", mean(sim$kl_tm[sim$model == "lqs"]))` /
+  `r sprintf("%.3f", mean(sim$kl_mt[sim$model == "lqs"]))`) at AUC
+  `r sprintf("%.3f", mean(sim$auc[sim$model == "lqs"]))`.
+  Plain hinge is close (`r sprintf("%.3f", mean(sim$kl_tm[sim$model == "lqh"]))`
+  / `r sprintf("%.3f", mean(sim$auc[sim$model == "lqh"]))`) but the gap is
+  inside one standard deviation (`r sprintf("%.3f", stats::sd(sim$kl_tm[sim$model == "lqs"]))`
+  and `r sprintf("%.3f", stats::sd(sim$kl_tm[sim$model == "lqh"]))` across
+  seeds), so this study does **not** establish that smoothing improves
+  predictions. What it does show is that the C2 corner costs degrees of
+  freedom (df `r sprintf("%.1f", mean(sim$df[sim$model == "lqs"], na.rm = TRUE))`
+  vs `r sprintf("%.1f", mean(sim$df[sim$model == "lqh"], na.rm = TRUE))` at an
+  indistinguishable AUC of
+  `r sprintf("%.3f", mean(sim$auc[sim$model == "lqs"]))` vs
+  `r sprintf("%.3f", mean(sim$auc[sim$model == "lqh"]))`).
+- **Monotone I-splines tie on AUC** (`r sprintf("%.3f", mean(sim$auc[sim$model == "lqi_mono"]))`)
+  but spend far more df
+  (`r sprintf("%.1f", mean(sim$df[sim$model == "lqi_mono"], na.rm = TRUE))`)
+  and have a worse `KL(model||true)` than smooth hinge. Only the second
+  variable is constrained here (matching the truth); the first variable's
+  I-spline coefficients are L1-penalised individually, which is exactly the
+  "dent the curve" configuration criticised above. The monotone constraint
+  buys a guarantee, not accuracy.
+- **Group-penalised splines cannot be scored on this path.** All five
+  B-spline seeds and four of five natural-spline seeds fell back to a
+  penalised fit because the relaxed MLE did not exist: 48 and 13 path rows
+  were dropped for separation respectively, and only
+  `r sprintf("%.1f", mean(sim$n_eligible[sim$model == "bspline_grp"], na.rm = TRUE))`
+  and `r sprintf("%.1f", mean(sim$n_eligible[sim$model == "nspline_grp"], na.rm = TRUE))`
+  of the 13 path rows were eligible for AICc on average. One natural-spline
+  seed had no converged row at all. Their numbers describe heavily regularised fallback
+  fits, not the feature class at its best.
+- **No feature set is a variable selector.** `bio3` and `bio4` carry no
+  signal, yet the selected models keep at least one of them in
+  `r sum(sim$noise_selected, na.rm = TRUE)` of the
+  `r sum(!is.na(sim$noise_selected))` scored fits — including three of five
+  plain-linear fits. AICc is choosing a penalty strength here, not testing
+  variables.
+
+## The metric trap
+
+It is tempting to rank the same models by held-out log-likelihood: sum
+$\log \hat p$ over the 5000 test draws. Sorted that way, the ranking is close
+to the **inverse** of the KL and AUC rankings:
+
+```{r, message = FALSE}
+ll_m  <- sapply(models, function(m) mean(sim$loglik_test[sim$model == m], na.rm = TRUE))
+kl_m  <- sapply(models, function(m) mean(sim$kl_tm[sim$model == m], na.rm = TRUE))
+auc_m <- sapply(models, function(m) mean(sim$auc[sim$model == m], na.rm = TRUE))
+rk <- function(x, dec = FALSE) {
+    r <- rank(if (dec) -x else x, na.last = "keep", ties.method = "min")
+    ifelse(is.na(r), "--", as.character(as.integer(r)))
+}
+trap <- data.frame(
+    "Feature set"     = unname(labels[models]),
+    "Held-out loglik" = sprintf("%.1f", ll_m),
+    "loglik rank"     = rk(ll_m, dec = TRUE),
+    "KL(true||model)" = sprintf("%.3f", kl_m),
+    "KL rank"         = rk(kl_m),
+    "AUC"             = sprintf("%.3f", auc_m),
+    "AUC rank"        = rk(auc_m, dec = TRUE),
+    check.names = FALSE)
+trap <- trap[order(-ll_m, na.last = TRUE), ]
+knitr::kable(trap, row.names = FALSE)
+```
+
+Plain linear features come first by held-out log-likelihood and **last** by
+KL; smooth hinge, the best model by KL and level with the I-spline set on AUC,
+comes fourth. (Averages are over the seeds with a scorable fit: four of five
+for natural splines.) The intercept-only model — which appears in the artifact
+as the natural-spline seed 3 fallback — makes the point sharper still:
+
+```{r, message = FALSE}
+null_row <- sim[sim$model == "nspline_grp" & !is.na(sim$df) & sim$df == 0L, ]
+n_test   <- 5000L   # N_TEST in inst/scripts/feature_comparison.R
+cat(sprintf("intercept-only fit: df = %d, AUC = %.3f, KL(true||model) = %.3f, held-out loglik = %.1f\n",
+            null_row$df, null_row$auc, null_row$kl_tm, null_row$loglik_test))
+cat(sprintf("uniform density:                          held-out loglik = %.1f\n",
+            n_test * log(1 / n_test)))
+```
+
+A model with **no features at all**, i.e. the uniform density, beats every
+fitted model on held-out log-likelihood. This is not a bug in the metric, it
+is what the metric measures: the 5000 test draws are a *uniform* sample of the
+landscape, so $\sum \log \hat p$ approximates
+$\int \log \hat p(x)\,dx$ — an average dominated by the bulk of the
+distribution, where every model puts almost the same density. The uniform
+model wins that average precisely because it does not concentrate mass where
+the species is. What we care about is
+$\int p_{\text{true}} \log(\hat p / p_{\text{true}})$, i.e. the same integral
+**weighted by the truth**, which is `KL(true||model)`; AUC is the
+presence-versus-background counterpart and is immune to the same distortion
+because it only uses ranks on presences and background.
+
+**Practical consequence.** For presence-only models, do not rank candidate
+models by plain held-out log-likelihood over background/uniform draws. Report
+KL when a truth is available, AUC plus the information criteria when it is
+not, and be explicit about the weighting.
+
+## Real data: *Abeillia abeillei*
+
+The same six feature sets on the packaged example: two bioclimatic variables
+(`bio1`, `bio12`), 2371 background cells and 70 unique presence cells, fitted
+with the same call. There is no truth here, so only the in-sample numbers are
+meaningful:
+
+```{r, message = FALSE}
+real2 <- real[match(models, real$model), ]
+real_tab <- data.frame(
+    "Feature set"  = unname(labels[models]),
+    "Selection"    = real2$selection,
+    "beta"         = sprintf("%.3f", real2$beta),
+    "df"           = real2$df,
+    "nnz"          = real2$nnz,
+    "AICc"         = sprintf("%.1f", real2$AICc),
+    "loglik"       = sprintf("%.1f", real2$loglik_train),
+    "Features"     = real2$n_features,
+    "Eligible"     = sprintf("%d/13", real2$n_eligible),
+    "Sep. rows"    = real2$sep_rows,
+    check.names = FALSE)
+knitr::kable(real_tab, row.names = FALSE)
+```
+
+Reading it:
+
+- **AICc prefers few effective coefficients.** With 70 presences the best
+  three sets all select $\beta \approx 1.4$--$2$ and end up with `df = 4`
+  non-zero coefficients out of 20--36 generated features. The differences
+  between them (AICc
+  `r sprintf("%.1f", real2$AICc[real2$model == "lqi_mono"])`,
+  `r sprintf("%.1f", real2$AICc[real2$model == "lqs"])`,
+  `r sprintf("%.1f", real2$AICc[real2$model == "lqh"])`, a spread of
+  `r sprintf("%.1f", max(real2$AICc[real2$model %in% c("lqi_mono", "lqs", "lqh")]) - min(real2$AICc[real2$model %in% c("lqi_mono", "lqs", "lqh")]))`
+  units) are far inside the noise of a single dataset; the real-data ranking
+  does not separate hinge from smooth hinge from I-spline.
+- **Plain linear is clearly the worst** (AICc
+  `r sprintf("%.1f", real2$AICc[real2$model == "linear"])`,
+  $\Delta$AICc $\approx$
+  `r sprintf("%.0f", real2$AICc[real2$model == "linear"] - min(real2$AICc))`),
+  consistent with the simulation.
+- **Separation appears exactly where the theory says.** For `lqh`,
+  `r real2$sep_rows[real2$model == "lqh"]` of the 13 path rows are dropped with
+  `separation_type = "coordinate"`: once the penalty is weak enough for the
+  hinge basis to expand, some active hinge has all presences at a background
+  extreme and the unpenalised MLE stops existing. The selected row survives
+  the check, but the tail of the path is unusable.
+- **Group splines have no usable relaxed MLE here.** `bspline_grp` falls back
+  (`r real2$n_eligible[real2$model == "bspline_grp"]` of 13 rows eligible,
+  `r real2$sep_rows[real2$model == "bspline_grp"]` dropped for separation) and
+  `nspline_grp` falls back to the **intercept-only** row: every informative
+  row failed convergence or separation, so `maxent_path()` returned
+  `selected = NA` and the fallback rule reported the smallest-$\beta$
+  converged fit, which has `df = 0`. The AICc of
+  `r sprintf("%.1f", real2$AICc[real2$model == "nspline_grp"])`
+  in that row is the null model's, not a spline model's. This is the honest
+  answer: with 70 presences and a group penalty, these bases do not have a
+  maximum-likelihood solution to score.
+
+## Practical recommendations
+
+**Hinge or smooth hinge?**
+Use `hinge` when the model must be comparable with Java Maxent — same knots,
+same values, same lambdas, so parity tests and existing lambda files keep
+working. Use `smooth_hinge` for new work: identical support and sparsity, so
+the L1 penalty and the interpretation are unchanged, but the response has no
+kink, which matters when the response curve is reported or differentiated (for
+example when a response curve is turned into an ecological threshold). The
+study gives no evidence that smoothing improves AUC or KL; it gives a
+smoother curve at a slightly higher df.
+
+**When are monotone I-splines the right tool?**
+When the monotonicity is a *prior you are willing to impose*, not something
+you want to test: a physiological limit, a growing-season constraint, a
+gradient the species cannot reverse. The constraint is exact, so it cannot be
+overridden by data — which is the point, and also the risk. Do not use them on
+a variable whose response may be unimodal: the simulation's first variable is
+a bump, and forcing a monotone basis on it would be wrong.
+
+**Why are spline + group penalties still research-grade?**
+Because the honest scoring route is blocked. With flexible bases the
+unpenalised MLE usually does not exist (verified here:
+`r sum(sim$sep_rows[sim$model == "bspline_grp"])` of
+`r sum(!is.na(sim$sep_rows[sim$model == "bspline_grp"])) * 13L` B-spline rows
+and `r sum(sim$sep_rows[sim$model == "nspline_grp"], na.rm = TRUE)` of
+`r sum(!is.na(sim$sep_rows[sim$model == "nspline_grp"])) * 13L`
+natural-spline rows dropped for separation in the simulation, and no usable
+row at all on the real data), so the relaxed path cannot score them
+and AICc must be computed on the *penalised* fit — which needs an **effective**
+degrees-of-freedom count, $\mathrm{tr}\left[(H + P)^{-1}H\right]$ on the active
+set, rather than the number of non-zero coefficients. Until this is implemented,
+group-penalised splines should be treated as
+experimental and their AICc compared only against other penalised fits, never
+against relaxed ones.
+
+**AICc on this path is not a variable selector.**
+It selects a penalty strength. The active set comes from the lasso, and a
+coefficient enters because it improves the criterion slightly — in the
+simulation, variables with no signal survived in
+`r sum(sim$noise_selected, na.rm = TRUE)` of
+`r sum(!is.na(sim$noise_selected))` fits. If variable selection is the goal,
+use a permutation-importance or jackknife route and report it as such, and do
+not read a `df = 4` fit as "the four important features".
+
+**Default optimizer.** All study fits use `optimizer = "newton"`, which is
+what the relaxed refit and the group penalty require; the sequential backend
+remains the Java-parity reference.
+
+## A live example
+
+The whole pipeline on a tiny synthetic dataset — 2000 background points, 60
+presences drawn from the background with probability proportional to a known
+intensity (the Maxent sampling assumption), two correlated variables — with a
+linear, a quadratic and a smooth-hinge basis:
+
+```{r, live-example}
+library(xmaxent)
+
+set.seed(2024)
+n_bg  <- 2000L
+n_occ <- 60L
+z  <- matrix(rnorm(2 * n_bg), ncol = 2)
+x1 <- z[, 1]
+x2 <- 0.6 * z[, 1] + 0.8 * z[, 2]
+eta <- 2.5 * exp(-((x1 - 0.5) / 0.4)^2) + 1.0 * x2
+occ <- sort(sample.int(n_bg, n_occ, prob = exp(eta - max(eta))))
+
+feats <- maxent_generate_features(
+    list(bio1 = x1, bio2 = x2),
+    types = c("linear", "quadratic", "smooth_hinge"), n_hinges = 5L)
+cat(length(feats), "features\n")
+
+fs <- maxent_featured_space(n_bg, occ - 1L, feats)
+path <- suppressWarnings(
+    maxent_path(fs, type = "relaxed", criterion = "AICc",
+                optimizer = "newton", betas = 2^seq(3, -3, by = -1)))
+
+tab <- path$table[, c("beta", "df", "nnz", "loglik", "AICc",
+                      "separation_suspected")]
+tab[, c("loglik", "AICc")] <- round(tab[, c("loglik", "AICc")], 2)
+print(tab, row.names = FALSE)
+
+fit <- maxent_path_select(path, fs)
+cat(sprintf("selected beta = %g: %d non-zero coefficients of %d features\n",
+            path$table$beta[path$selected], sum(fit$lambdas != 0), length(feats)))
+```
+
+The path runs from strong (`beta = 8`) to weak (`beta = 0.125`) regularization
+and AICc picks the interior minimum; `maxent_path_select()` then installs the
+relaxed refit of that row on the featured space. The whole chunk takes a
+fraction of a second.
+
+## Reproducing the study
+
+The artifact read above is produced by a standalone script (it is not a test
+and not a vignette, so `R CMD check` never runs it):
+
+```r
+Rscript inst/scripts/feature_comparison.R all      # sim + real, 36 tasks
+Rscript inst/scripts/feature_comparison.R sim      # simulation only
+Rscript inst/scripts/feature_comparison.R real     # real data only
+```
+
+The script sets `OMP_NUM_THREADS=1` and forks workers
+(`XMAXENT_FC_CORES`, default half the logical cores). The reference run —
+16-core/22-thread laptop, 11 workers — took **113 s wall / 437 s CPU** for all
+36 tasks; the artifact's own `time_s` column sums to
+`r sprintf("%.0f", sum(cmp$time_s))` s of fitting time. It rewrites
+`inst/extdata/feature_comparison.rds` checkpoint by checkpoint, so a crash
+keeps the completed feature sets.
+
+## References
+
+Dudík, M., Phillips, S.J. & Schapire, R.E. (2007).
+Maximum entropy density estimation with generalized regularization and an
+application to species distribution modeling.
+*Journal of Machine Learning Research*, 8, 1217--1260.
+
+Fithian, W. & Hastie, T. (2013).
+Finite-sample equivalence in statistical models for presence-only data.
+*Annals of Applied Statistics*, 7(4), 1917--1939.
+[doi:10.1214/13-AOAS667](https://doi.org/10.1214/13-AOAS667)
+
+Meinshausen, N. (2007).
+Relaxed lasso.
+*Computational Statistics & Data Analysis*, 52(1), 374--393.
+[doi:10.1016/j.csda.2006.12.019](https://doi.org/10.1016/j.csda.2006.12.019)
+
+Phillips, S.J., Anderson, R.P. & Schapire, R.E. (2006).
+Maximum entropy modeling of species geographic distributions.
+*Ecological Modelling*, 190(3--4), 231--259.
+[doi:10.1016/j.ecolmodel.2005.03.026](https://doi.org/10.1016/j.ecolmodel.2005.03.026)
+
+Ramsay, J.O. (1988).
+Monotone regression splines in action.
+*Statistical Science*, 3(4), 425--441.
+[doi:10.1214/ss/1177012761](https://doi.org/10.1214/ss/1177012761)
+
+Yuan, M. & Lin, Y. (2006).
+Model selection and estimation in regression with grouped variables.
+*Journal of the Royal Statistical Society: Series B*, 68(1), 49--67.
+[doi:10.1111/j.1467-9868.2005.00532.x](https://doi.org/10.1111/j.1467-9868.2005.00532.x)
+
+Zou, H., Hastie, T. & Tibshirani, R. (2007).
+On the "degrees of freedom" of the lasso.
+*Annals of Statistics*, 35(5), 2173--2192.
+[doi:10.1214/009053607000000127](https://doi.org/10.1214/009053607000000127)

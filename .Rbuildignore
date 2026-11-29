@@ -1,0 +1,9 @@
+^\.github$
+^README\.md$
+^_pkgdown\.yml$
+^pkgdown-site$
+^benchmarks$
+^dataset$
+^vignettes/articles$
+^src/cpp/build$
+(^|/).+\.(o|so|dll|a|dylib)$

@@ -1,0 +1,22 @@
+url: https://alrobles.github.io/xmaxent/
+template:
+  bootstrap: 5
+
+destination: pkgdown-site
+
+articles:
+  - title: Getting Started
+    navbar: ~
+    contents:
+      - articles/species-recovery
+      - articles/getting_started
+      - species-distribution-example
+  - title: Background
+    navbar: ~
+    contents:
+      - articles/why_maxentcpp
+      - articles/maxent_features_and_outputs
+  - title: Feature classes
+    navbar: ~
+    contents:
+      - articles/feature_classes
