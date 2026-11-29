@@ -1,0 +1,51 @@
+name: Package website
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, local::.
+          needs: website
+      - name: Build release site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE, dest_dir = "pkgdown-site")
+        shell: Rscript {0}
+      - name: Check the artifact before upload
+        run: |
+          test -s pkgdown-site/articles/species-recovery.html
+          test -s pkgdown-site/reference/maxent_profile.html
+          if grep -rIlE '(/home/[^/ ]+/|/Users/[^/ ]+/|/tmp/xmaxent-|/mnt/lenovo/|/beegfs/|xmaxent-devel)' \
+              --include='*.html' --include='*.md' --include='*.json' --include='*.xml' pkgdown-site; then
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pkgdown-site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy verified site
+        id: publish
+        uses: actions/deploy-pages@v4

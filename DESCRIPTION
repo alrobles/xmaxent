@@ -1,0 +1,53 @@
+Package: xmaxent
+Type: Package
+Title: Extended Maximum Entropy Species Distribution Modeling
+Version: 0.1.0
+Authors@R: c(
+    person("Angel", "Robles", role = c("aut", "cre", "cph"),
+           email = "a.l.robles.fernandez@gmail.com"),
+    person("Steven J.", "Phillips", role = "cph",
+           comment = "Original Java Maxent (MIT license), from which the core algorithm is ported"),
+    person("Miroslav", "Dudík", role = "cph",
+           comment = "Original Java Maxent (MIT license), from which the core algorithm is ported"),
+    person("Robert E.", "Schapire", role = "cph",
+           comment = "Original Java Maxent (MIT license), from which the core algorithm is ported"))
+Description: 'C++' implementation of Maximum Entropy (Maxent) species distribution
+    modeling with R bindings via 'Rcpp'. Provides a high-performance
+    reimplementation of the Maxent algorithm for modeling species geographic
+    distributions from occurrence data and environmental variables, following
+    Phillips et al. (2006) <doi:10.1016/j.ecolmodel.2005.03.026>. Supports
+    linear, quadratic, product, hinge, and threshold feature transformations,
+    spatial projection in raw, logistic, and cloglog scales, and model
+    diagnostics including Area Under the ROC Curve (AUC), variable importance,
+    response curves, and Multivariate Environmental Similarity Surfaces (MESS)
+    maps.
+    'xmaxent' extends the faithful 'C++' port 'maxentcpp' with
+    alternative optimizers, feature classes and likelihood-based model
+    comparison.
+URL: https://github.com/alrobles/xmaxent,
+    https://alrobles.github.io/xmaxent/
+BugReports: https://github.com/alrobles/xmaxent/issues
+License: GPL (>= 3)
+Depends: R (>= 3.5.0)
+Imports:
+    Rcpp (>= 1.0.0),
+    methods,
+    terra (>= 1.7-46)
+LinkingTo: Rcpp, RcppEigen
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    raster,
+    sf,
+    png,
+    rJava,
+    splines2
+VignetteBuilder: knitr
+SystemRequirements: C++17
+Encoding: UTF-8
+Language: en-US
+LazyData: true
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0
+Roxygen: list(markdown = TRUE)

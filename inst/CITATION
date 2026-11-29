@@ -1,0 +1,46 @@
+citHeader("To cite xmaxent in publications use (the last two entries describe the Maxent methods implemented in the package):")
+
+year <- if (!is.null(meta$Date)) {
+    sub("-.*$", "", meta$Date)
+} else {
+    format(Sys.Date(), "%Y")
+}
+
+bibentry(
+  bibtype  = "Manual",
+  title    = "xmaxent: Extended Maximum Entropy Species Distribution Modeling",
+  author   = person("Angel", "Robles"),
+  year     = year,
+  note     = sprintf("R package version %s", meta$Version),
+  url      = "https://github.com/alrobles/xmaxent"
+)
+
+bibentry(
+  bibtype = "Article",
+  title   = "Maximum entropy modeling of species geographic distributions",
+  author  = c(person("Steven J.", "Phillips"),
+              person("Robert P.", "Anderson"),
+              person("Robert E.", "Schapire")),
+  journal = "Ecological Modelling",
+  year    = "2006",
+  volume  = "190",
+  number  = "3-4",
+  pages   = "231-259",
+  doi     = "10.1016/j.ecolmodel.2005.03.026"
+)
+
+bibentry(
+  bibtype = "Article",
+  title   = "Opening the black box: an open-source release of Maxent",
+  author  = c(person("Steven J.", "Phillips"),
+              person("Robert P.", "Anderson"),
+              person("Miroslav", "Dud\u00edk"),
+              person("Robert E.", "Schapire"),
+              person("Mary E.", "Blair")),
+  journal = "Ecography",
+  year    = "2017",
+  volume  = "40",
+  number  = "7",
+  pages   = "887-893",
+  doi     = "10.1111/ecog.03049"
+)
