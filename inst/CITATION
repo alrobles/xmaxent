@@ -1,0 +1,26 @@
+citHeader("To cite xmaxentrust in publications use:")
+
+bibentry(
+  bibtype = "Manual",
+  title   = "xmaxentrust: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)",
+  author  = person(given = "Angel Luis", family = "Robles Fernandez"),
+  year    = "2026",
+  note    = "R package version 0.3.0",
+  url     = "https://github.com/alrobles/xmaxentrust"
+)
+
+bibentry(
+  bibtype = "Article",
+  title   = "Maximum entropy modeling of species geographic distributions",
+  author  = c(
+    person(given = "Steven J.", family = "Phillips"),
+    person(given = "Robert P.", family = "Anderson"),
+    person(given = "Robert E.", family = "Schapire")
+  ),
+  journal = "Ecological Modelling",
+  year    = "2006",
+  volume  = "190",
+  number  = "3-4",
+  pages   = "231--259",
+  doi     = "10.1016/j.ecolmodel.2005.03.026"
+)

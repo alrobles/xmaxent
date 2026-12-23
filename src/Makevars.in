@@ -1,0 +1,47 @@
+TARGET = @TARGET@
+PROFILE = @PROFILE@
+FEATURE_FLAGS = @FEATURE_FLAGS@
+VENDORING = @VENDORING@
+OFFLINE_OPTION = @OFFLINE_OPTION@
+PATCH_OVERRIDE = @PATCH_OVERRIDE@
+CARGO_JOBS ?= 2
+
+RUSTFLAGS =
+
+CARGO_TARGET_DIR ?= $(CURDIR)/rust/target
+TARGET_DIR = $(CARGO_TARGET_DIR)
+LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(subst test,debug,$(subst bench,release,$(PROFILE))))
+STATLIB = $(LIBDIR)/libxmaxentrust.a
+PKG_LIBS = -L$(LIBDIR) -lxmaxentrust
+
+CARGO_BUILD_ARGS = --jobs $(CARGO_JOBS) --lib --profile $(PROFILE) $(OFFLINE_OPTION) $(PATCH_OVERRIDE) $(FEATURE_FLAGS) --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR)
+
+all: $(SHLIB) clean_intermediate
+
+$(SHLIB): $(STATLIB)
+
+$(STATLIB):
+	if [ "$(VENDORING)" = "yes" ]; then \
+	  $(TAR) --extract --xz -f ./rust/vendor.tar.xz -C ./rust && \
+	  mkdir -p $(CURDIR)/.cargo ./rust/.cargo && \
+	  cp ./cargo_vendor_config.toml $(CURDIR)/.cargo/config.toml && \
+	  sed 's|rust/vendor|vendor|' ./cargo_vendor_config.toml > ./rust/.cargo/config.toml; \
+	fi
+	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
+	  export CC="$(CC)" && \
+	  export CFLAGS="$(CFLAGS) -fno-lto" && \
+	  export RUSTFLAGS="$(RUSTFLAGS)" && \
+	  if [ "$(VENDORING)" = "yes" ]; then export CARGO_HOME="$(CURDIR)/.cargo"; fi && \
+	  cargo build $(CARGO_BUILD_ARGS)
+	rm -f $(SHLIB)
+
+clean_intermediate: $(SHLIB)
+	rm -f $(STATLIB)
+	if [ "$(VENDORING)" = "yes" ]; then \
+	  rm -Rf ./rust/.cargo ./rust/vendor ./rust/target $(CURDIR)/.cargo; \
+	fi
+
+clean:
+	rm -Rf $(SHLIB) $(OBJECTS) $(STATLIB) ./rust/target ./rust/vendor $(CURDIR)/.cargo
+
+.PHONY: all $(STATLIB) clean_intermediate clean

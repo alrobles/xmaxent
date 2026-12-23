@@ -1,0 +1,14 @@
+[package]
+name = "xmaxentrust-core"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Pure-Rust extended Maxent optimizers, splines, group-lasso, and likelihood diagnostics"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["lib"]
+
+[dependencies]
+maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust" }
+lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }

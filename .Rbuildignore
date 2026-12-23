@@ -1,0 +1,16 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^src/rust/target$
+^src/rust/vendor$
+^src/rust/\.cargo$
+^src/\.cargo$
+^\.cargo$
+^docs$
+^_site$
+^tools$
+^cran-comments\.md$
+
+^src/Makevars$
+^src/Makevars\.win$
+^benchmarks$
+^\.github$

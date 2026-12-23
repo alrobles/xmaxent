@@ -1,0 +1,45 @@
+Package: xmaxentrust
+Type: Package
+Title: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)
+Version: 0.3.0
+Authors@R: c(
+    person(given = "Angel Luis", family = "Robles Fernandez",
+           role = c("aut", "cre", "cph"),
+           email = "a.l.robles.fernandez@gmail.com",
+           comment = c(ORCID = "0000-0002-4674-4270")),
+    person(given = "Steven J.", family = "Phillips", role = "ctb",
+           comment = "Original Java Maxent algorithm"),
+    person(given = "Miroslav", family = "Dudik", role = "ctb",
+           comment = "Original Java Maxent algorithm"),
+    person(given = "Robert E.", family = "Schapire", role = "ctb",
+           comment = "Original Java Maxent algorithm"))
+Description: Pure 'Rust' implementation of extended Maximum Entropy (Maxent)
+    species distribution modeling consuming 'maxentrust' and 'lkj-core' with
+    'savvy' R bindings. Wraps and extends Classic Java Maxent 3.4.4 (Phillips &
+    Dudik regularization schedule, auto feature classes, .lambdas I/O, TSS,
+    Partial ROC, and jackknife) alongside nine analytical-gradient routes
+    (Proximal-Newton Active-Set with CD/Group-Lasso/Newton-CG, LKJ C-vine
+    factorization, Anderson-accelerated FISTA-BB, OWL-QN, Bertsekas Two-Metric
+    Projected Newton, Pseudo-Huber homotopy with bilevel sensitivity, IRLS,
+    and Hadamard), Elastic-Net and folded non-convex MCP/SCAD penalties via
+    LLA, Strong-Rule regularization paths, profile likelihood, virtual worlds,
+    and exact ellipsoidal niche equivalence.
+URL: https://github.com/alrobles/xmaxentrust
+BugReports: https://github.com/alrobles/xmaxentrust/issues
+License: GPL (>= 3)
+Depends: R (>= 4.1.0)
+Imports:
+    stats
+Suggests:
+    knitr,
+    rmarkdown,
+    terra,
+    terrio,
+    testthat (>= 3.0.0)
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
+Encoding: UTF-8
+Language: en-US
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.1

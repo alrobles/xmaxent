@@ -1,0 +1,49 @@
+TARGET = @TARGET@
+PROFILE = @PROFILE@
+FEATURE_FLAGS = @FEATURE_FLAGS@
+VENDORING = @VENDORING@
+OFFLINE_OPTION = @OFFLINE_OPTION@
+PATCH_OVERRIDE = @PATCH_OVERRIDE@
+CARGO_JOBS ?= 2
+
+RUSTFLAGS =
+
+TARGET_DIR = $(CURDIR)/rust/target
+LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(subst test,debug,$(subst bench,release,$(PROFILE))))
+STATLIB = $(LIBDIR)/libxmaxentrust.a
+PKG_LIBS = -L$(LIBDIR) -lxmaxentrust -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
+
+CARGO_LINKER = x86_64-w64-mingw32.static.posix-gcc.exe
+
+all: $(SHLIB) clean_intermediate
+
+$(SHLIB): $(STATLIB)
+
+$(STATLIB):
+	if [ "$(VENDORING)" = "yes" ]; then \
+	  $(TAR) --extract --xz -f ./rust/vendor.tar.xz -C ./rust && \
+	  mkdir -p $(CURDIR)/.cargo ./rust/.cargo && \
+	  cp ./cargo_vendor_config.toml $(CURDIR)/.cargo/config.toml && \
+	  sed 's|rust/vendor|vendor|' ./cargo_vendor_config.toml > ./rust/.cargo/config.toml; \
+	fi
+	mkdir -p $(LIBDIR)/libgcc_mock && touch $(LIBDIR)/libgcc_mock/libgcc_eh.a
+	export PATH="$(PATH):$(HOME)/.cargo/bin" && \
+	  export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER="$(CARGO_LINKER)" && \
+	  export LIBRARY_PATH="$${LIBRARY_PATH};$(LIBDIR)/libgcc_mock" && \
+	  export CC="$(CC)" && \
+	  export CFLAGS="$(CFLAGS) -fno-lto" && \
+	  export RUSTFLAGS="$(RUSTFLAGS)" && \
+	  if [ "$(VENDORING)" = "yes" ]; then export CARGO_HOME="$(CURDIR)/.cargo"; fi && \
+	  cargo build --jobs $(CARGO_JOBS) --target $(TARGET) --lib --profile $(PROFILE) $(OFFLINE_OPTION) $(PATCH_OVERRIDE) $(FEATURE_FLAGS) --manifest-path ./rust/Cargo.toml --target-dir $(TARGET_DIR)
+	rm -f $(SHLIB)
+
+clean_intermediate: $(SHLIB)
+	rm -f $(STATLIB)
+	if [ "$(VENDORING)" = "yes" ]; then \
+	  rm -Rf ./rust/.cargo ./rust/vendor ./rust/target $(CURDIR)/.cargo; \
+	fi
+
+clean:
+	rm -Rf $(SHLIB) $(OBJECTS) $(STATLIB) ./rust/target ./rust/vendor $(CURDIR)/.cargo
+
+.PHONY: all $(STATLIB) clean_intermediate clean
