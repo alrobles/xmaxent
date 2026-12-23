@@ -175,6 +175,8 @@ pub enum ExtendedFeatureEval {
         offset: f64,
         scale: f64,
         threshold: f64,
+        zmin: f64,
+        zmax: f64,
     },
     Hinge {
         vi: usize,
@@ -183,6 +185,8 @@ pub enum ExtendedFeatureEval {
         min_knot: f64,
         max_knot: f64,
         reverse: bool,
+        zmin: f64,
+        zmax: f64,
     },
     SmoothHinge {
         vi: usize,
@@ -366,10 +370,15 @@ impl ExtendedFeatureEval {
                 offset,
                 scale,
                 threshold,
+                zmin,
+                zmax,
             } => {
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
-                    if valid[i] && ((x_raw - *offset) / *scale) >= *threshold {
-                        lp[i] += lam;
+                    if valid[i] {
+                        let x = ((x_raw - *offset) / *scale).clamp(*zmin, *zmax);
+                        if x >= *threshold {
+                            lp[i] += lam;
+                        }
                     }
                 }
             }
@@ -380,11 +389,13 @@ impl ExtendedFeatureEval {
                 min_knot,
                 max_knot,
                 reverse,
+                zmin,
+                zmax,
             } => {
                 let inv = 1.0 / (*max_knot - *min_knot);
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = (x_raw - *offset) / *scale;
+                        let x = ((x_raw - *offset) / *scale).clamp(*zmin, *zmax);
                         if *reverse {
                             if x < *max_knot {
                                 lp[i] += lam * clamp_unit((*max_knot - x) * inv);

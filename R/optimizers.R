@@ -1,5 +1,6 @@
 .scalar_int <- function(x, name) {
-  if (!is.numeric(x) || length(x) != 1L || is.na(x) || !is.finite(x)) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x) || !is.finite(x) ||
+      abs(x - round(x)) > 0 || abs(x) > 2147483647) {
     stop(sprintf("`%s` must be a single finite integer.", name), call. = FALSE)
   }
   as.integer(x)
@@ -313,7 +314,10 @@ xmaxent_set_lambdas <- function(space, lambdas) {
 #' fit$converged
 xmaxent_fit <- function(
     space,
-    optimizer = xmaxent_available_optimizers(),
+    optimizer = c(
+      "newton", "lkj_vine", "fista_bb", "owlqn", "tmpn_orthant",
+      "pseudo_huber", "irls_ridge", "hadamard", "sequential"
+    ),
     penalty = c("lasso", "group", "mcp", "scad", "group_mcp", "group_scad"),
     groups = NULL,
     max_iter = 500L,
@@ -334,7 +338,7 @@ xmaxent_fit <- function(
     fixed_at_zero = NULL,
     alpha = 1.0,
     gamma = NULL,
-    lla_steps = 3L,
+    lla_steps = 12L,
     nonconvex_tau = 0.02,
     anderson_memory = 5L,
     reg_schedule = c("uniform", "java")) {
@@ -344,8 +348,14 @@ xmaxent_fit <- function(
   inf <- space$info()
   J <- inf$num_features
 
-  if (optimizer == "sequential" && !identical(inf$scale_env, "maxent")) {
-    stop("`sequential` requires scale_env = 'maxent' ([0, 1] features); use another optimizer for centered/scaled spaces.", call. = FALSE)
+  alp <- .scalar_double(alpha, "alpha")
+  if (optimizer == "sequential") {
+    if (!identical(inf$scale_env, "maxent")) {
+      stop("`sequential` requires scale_env = 'maxent' ([0, 1] features); use another optimizer for centered/scaled spaces.", call. = FALSE)
+    }
+    if (any(inf$sign_constraints != 0L) || any(inf$requires_group) || penalty != "lasso" || alp < 1.0) {
+      stop("`sequential` does not support sign constraints, groups, non-lasso penalties, or alpha < 1.", call. = FALSE)
+    }
   }
 
   grp_vec <- .resolve_groups(penalty, groups, inf)
@@ -378,7 +388,7 @@ xmaxent_fit <- function(
     .scalar_double(lkj_eta, "lkj_eta"),
     faz,
     grp_vec,
-    .scalar_double(alpha, "alpha"),
+    alp,
     .resolve_nonconvex_gamma(gamma),
     .scalar_int(lla_steps, "lla_steps"),
     .scalar_double(nonconvex_tau, "nonconvex_tau"),

@@ -154,6 +154,9 @@ pub fn minimize_pseudo_huber(
                 sol
             } else {
                 let t0 = Instant::now();
+                if h.len() < mf * mf {
+                    h.resize(mf * mf, 0.0);
+                }
                 obj.centered_gram_subset(&free_cols, &mut h[..mf * mf])?;
                 let max_diag = (0..mf).fold(0.0_f64, |acc, a| acc.max(h[a * mf + a]));
                 let nu = (1e-6 * max_diag).max(1e-10);
@@ -265,6 +268,7 @@ pub fn minimize_pseudo_huber(
 /// Fisher standard errors at a `pseudo_huber` optimum, restricted to free
 /// unconstrained coordinates (respecting `fixed_at_zero`, inactive features,
 /// and `sign_constraints`).
+#[allow(clippy::too_many_arguments)]
 pub fn bilevel_beta_sensitivity(
     space: &mut FeaturedSpace,
     lambdas: &[f64],
@@ -273,11 +277,20 @@ pub fn bilevel_beta_sensitivity(
     smoothing_eps: f64,
     fixed_at_zero: &[bool],
     sign_constraints: &[i8],
+    precondition: bool,
+    alpha: f64,
+    java_schedule: bool,
+    feature_kinds: &[String],
 ) -> Result<BilevelSensitivity, String> {
-    space.set_sample_expectations(beta_multiplier, min_deviation)?;
+    if !beta_multiplier.is_finite() || beta_multiplier <= 0.0 {
+        return Err("beta_multiplier must be finite and > 0".to_string());
+    }
     let n = space.num_features();
     if lambdas.len() != n {
         return Err("lambdas length must equal num_features".to_string());
+    }
+    if lambdas.iter().any(|&v| !v.is_finite()) {
+        return Err("lambdas must be finite".to_string());
     }
     if !fixed_at_zero.is_empty() && fixed_at_zero.len() != n {
         return Err("fixed_at_zero length must equal num_features".to_string());
@@ -286,25 +299,39 @@ pub fn bilevel_beta_sensitivity(
         return Err("sign_constraints length must equal num_features".to_string());
     }
 
+    let opts = OptimizerOptions {
+        beta_multiplier,
+        min_deviation,
+        smoothing_eps,
+        precondition,
+        fixed_at_zero: fixed_at_zero.to_vec(),
+        sign_constraints: sign_constraints.to_vec(),
+        alpha,
+        java_schedule,
+        feature_kinds: feature_kinds.to_vec(),
+        ..OptimizerOptions::default()
+    };
+    let mut obj = crate::dispatch::build_scheduled_objective(space, &opts, None, None)?;
+    let x: Vec<f64> = lambdas
+        .iter()
+        .zip(obj.scale.iter())
+        .map(|(&l, &s)| l * s)
+        .collect();
     let mut g = vec![0.0; n];
-    space.eval_loss_and_grad(lambdas, &[], &mut g)?;
+    obj.evaluate(&x, &mut g)?;
     let eps = smoothing_eps.max(1e-9);
-    let beta = space.sample_deviations_slice();
-    let se_slice = space.sample_expectations_slice();
+    let beta = obj.beta_slice().to_vec();
 
     let free: Vec<usize> = (0..n)
         .filter(|&j| {
-            if se_slice[j] == -1.0 {
+            if !obj.active[j] {
                 return false;
             }
-            if !fixed_at_zero.is_empty() && fixed_at_zero[j] {
-                return false;
-            }
-            let sc = if sign_constraints.is_empty() { 0 } else { sign_constraints[j] };
-            let (_, pg_j, _) = ph_val_grad_hess(lambdas[j], eps);
+            let sc = obj.sign_constraints[j];
+            let (_, pg_j, _) = ph_val_grad_hess(x[j], eps * obj.scale[j]);
             let g_tot = g[j] + beta[j] * pg_j;
-            !(sc > 0 && lambdas[j] <= 0.0 && g_tot > 0.0)
-                && !(sc < 0 && lambdas[j] >= 0.0 && g_tot < 0.0)
+            !(sc > 0 && x[j] <= 0.0 && g_tot > 0.0)
+                && !(sc < 0 && x[j] >= 0.0 && g_tot < 0.0)
         })
         .collect();
 
@@ -320,29 +347,25 @@ pub fn bilevel_beta_sensitivity(
     }
 
     let mut h = vec![0.0; m_free * m_free];
-    space.centered_gram_subset(&free, &mut h)?;
+    obj.centered_gram_subset(&free, &mut h)?;
 
-    let inv_bm = if beta_multiplier > 0.0 {
-        1.0 / beta_multiplier
-    } else {
-        0.0
-    };
+    let inv_bm = 1.0 / beta_multiplier;
     let mut rhs = vec![0.0; m_free];
     for (a, &j) in free.iter().enumerate() {
-        let (_, pg_j, ph_h) = ph_val_grad_hess(lambdas[j], eps);
+        let (_, pg_j, ph_h) = ph_val_grad_hess(x[j], eps * obj.scale[j]);
         h[a * m_free + a] += beta[j] * ph_h + 1e-12;
-        rhs[a] = -(beta[j] * inv_bm) * pg_j;
+        rhs[a] = -inv_bm * (beta[j] * pg_j + obj.ridge_diag[j] * x[j]);
     }
 
-    let dlam_sub = cholesky_solve_spd(&h, &rhs)?;
-    let m_samples = (space.num_samples().max(1)) as f64;
+    let dx_sub = cholesky_solve_spd(&h, &rhs)?;
+    let m_samples = (obj.space.num_samples().max(1)) as f64;
     let mut ej = vec![0.0; m_free];
     for (a, &j) in free.iter().enumerate() {
-        dlam_full[j] = dlam_sub[a];
+        dlam_full[j] = dx_sub[a] * obj.inv_scale[j];
         ej.fill(0.0);
         ej[a] = 1.0;
         let col = cholesky_solve_spd(&h, &ej)?;
-        se_full[j] = (col[a].max(0.0) / m_samples).sqrt();
+        se_full[j] = obj.inv_scale[j] * (col[a].max(0.0) / m_samples).sqrt();
     }
 
     Ok(BilevelSensitivity {

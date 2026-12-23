@@ -167,8 +167,11 @@ pub fn minimize_lkj_vine(
         inner_total += sweeps;
 
         let delta_lin = tseng_yun_slope(obj, &x, &d, &g);
-        if delta_lin >= -1e-16 {
-            converged = true;
+        if delta_lin >= 0.0 {
+            obj.pseudo_gradient(&x, &g, &mut pg);
+            kkt = obj.kkt_sup_norm(&pg);
+            let tight_tol = opts.gradient_tolerance.max((100.0 * opts.gradient_tolerance).min(1e-8));
+            converged = kkt < tight_tol;
             break;
         }
 
@@ -192,9 +195,12 @@ pub fn minimize_lkj_vine(
         kkt = obj.kkt_sup_norm(&pg);
         outer_done += 1;
 
-        if kkt < opts.gradient_tolerance
-            || ((f_prev - f_new) < opts.convergence * 1e-3 && kkt < 100.0 * opts.gradient_tolerance)
-        {
+        if kkt < opts.gradient_tolerance {
+            converged = true;
+            break;
+        }
+        let sec_tol = opts.gradient_tolerance.max((100.0 * opts.gradient_tolerance).min(1e-7));
+        if (f_prev - f_new).abs() < opts.convergence * 1e-3 && kkt < sec_tol {
             converged = true;
             break;
         }
@@ -246,13 +252,18 @@ fn solve_vine_cd(
     let inner_tol = (0.1 * kkt * kkt.min(1.0)).max(1e-12);
 
     let mut d_diag = vec![0.0_f64; m];
+    let mut full_diag = vec![0.0_f64; m];
     let mut u_low = vec![0.0_f64; m * k];
     for a in 0..m {
         let sig = vine.sigma[a];
         d_diag[a] = (sig * vine.d_rem[a]).powi(2) + nu;
+        let mut u2_sum = 0.0_f64;
         for l in 0..k {
-            u_low[l * m + a] = sig * vine.w_cols[l * m + a];
+            let u_al = sig * vine.w_cols[l * m + a];
+            u_low[l * m + a] = u_al;
+            u2_sum += u_al * u_al;
         }
+        full_diag[a] = d_diag[a] + u2_sum;
     }
 
     let mut group_blocks = Vec::new();
@@ -316,8 +327,7 @@ fn solve_vine_cd(
             if obj.groups[j] >= 0 {
                 continue;
             }
-            let sig = vine.sigma[a];
-            let diag = sig * sig + nu;
+            let diag = full_diag[a];
             if diag <= 0.0 {
                 continue;
             }

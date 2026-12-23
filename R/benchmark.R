@@ -52,14 +52,21 @@ xmaxent_benchmark_solvers <- function(
     lkj_eta = 1.05,
     alpha = 1.0,
     gamma = NULL,
-    lla_steps = 3L,
+    lla_steps = 12L,
     nonconvex_tau = 0.02,
     anderson_memory = 5L,
     reg_schedule = c("uniform", "java")) {
   penalty <- match.arg(penalty)
   reg_schedule <- match.arg(reg_schedule)
+  alp <- .scalar_double(alpha, "alpha")
   inf <- space$info()
-  if (missing(optimizers) && (!identical(inf$scale_env, "maxent") || penalty != "lasso" || alpha < 1.0)) {
+  if (missing(optimizers) && (
+    !identical(inf$scale_env, "maxent") ||
+      penalty != "lasso" ||
+      alp < 1.0 ||
+      any(inf$sign_constraints != 0L) ||
+      any(inf$requires_group)
+  )) {
     optimizers <- setdiff(xmaxent_available_optimizers(), "sequential")
   }
   grp_vec <- .resolve_groups(penalty, groups, inf)
@@ -78,7 +85,7 @@ xmaxent_benchmark_solvers <- function(
     .scalar_bool(precondition, "precondition"),
     .scalar_int(vine_rank, "vine_rank"),
     .scalar_double(lkj_eta, "lkj_eta"),
-    .scalar_double(alpha, "alpha"),
+    alp,
     .resolve_nonconvex_gamma(gamma),
     .scalar_int(lla_steps, "lla_steps"),
     .scalar_double(nonconvex_tau, "nonconvex_tau"),

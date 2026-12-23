@@ -1,7 +1,7 @@
 Package: xmaxentrust
 Type: Package
 Title: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)
-Version: 0.3.0
+Version: 0.3.1
 Authors@R: c(
     person(given = "Angel Luis", family = "Robles Fernandez",
            role = c("aut", "cre", "cph"),
@@ -39,7 +39,6 @@ Suggests:
 SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
 Encoding: UTF-8
 Language: en-US
-LazyData: true
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 RoxygenNote: 7.3.1

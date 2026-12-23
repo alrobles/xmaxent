@@ -3,13 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use maxentrust::{FeaturedSpace, Sequential, SequentialParams};
-
-use crate::orthant_smooth::minimize_tmpn_orthant;
-use crate::owlqn::minimize_owlqn;
-use crate::proximal::{minimize_fista_bb, minimize_newton};
-use crate::smooth_zero::{minimize_hadamard, minimize_irls_ridge, minimize_pseudo_huber};
-use crate::vine_lkj::minimize_lkj_vine;
+use maxentrust::FeaturedSpace;
 
 /// Supported optimization routes in `xmaxentrust`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -158,7 +152,7 @@ impl Default for OptimizerOptions {
             alpha: 1.0,
             penalty_kind: PenaltyKind::Lasso,
             nonconvex_gamma: 0.0,
-            lla_steps: 3,
+            lla_steps: 12,
             nonconvex_tau: 0.02,
             anderson_memory: 5,
             java_schedule: false,
@@ -212,6 +206,7 @@ pub struct MaxentObjective<'a> {
     pub inv_scale: Vec<f64>,
     pub scaled_beta: Vec<f64>,
     pub base_scaled_beta: Vec<f64>,
+    pub sd_raw: Vec<f64>,
     pub ridge_diag: Vec<f64>,
     pub alpha: f64,
     pub n_evals: usize,
@@ -252,8 +247,9 @@ impl<'a> MaxentObjective<'a> {
         let nf = space.num_features();
         let mut active = vec![true; nf];
         let se = space.sample_expectations_slice();
+        let sd_raw = space.sample_deviations_slice().to_vec();
         for j in 0..nf {
-            if se[j] == -1.0 {
+            if !se[j].is_finite() || !sd_raw[j].is_finite() {
                 active[j] = false;
             }
         }
@@ -286,14 +282,15 @@ impl<'a> MaxentObjective<'a> {
         };
 
         let mut group_members: BTreeMap<i32, Vec<usize>> = BTreeMap::new();
-        let sd_raw = space.sample_deviations_slice().to_vec();
         let mut ssq: BTreeMap<i32, f64> = BTreeMap::new();
         for j in 0..nf {
             if grp[j] >= 0 {
                 if sc[j] != 0 {
                     return Err("Sign-constrained features must stay ungrouped (group = -1)".to_string());
                 }
-                *ssq.entry(grp[j]).or_insert(0.0) += sd_raw[j] * sd_raw[j];
+                if active[j] {
+                    *ssq.entry(grp[j]).or_insert(0.0) += sd_raw[j] * sd_raw[j];
+                }
                 group_members.entry(grp[j]).or_default().push(j);
             }
         }
@@ -322,13 +319,19 @@ impl<'a> MaxentObjective<'a> {
                 }
             }
             for members in group_members.values() {
-                let mean_var = members
-                    .iter()
-                    .map(|&j| var0[j].max(0.0))
-                    .sum::<f64>()
-                    / (members.len().max(1) as f64);
-                let s_g = mean_var.sqrt();
-                let sc_g = if s_g > 1e-12 { s_g.max(1e-3) } else { 1.0 };
+                let active_cnt = members.iter().filter(|&&j| active[j]).count();
+                let sc_g = if active_cnt > 0 {
+                    let mean_var = members
+                        .iter()
+                        .filter(|&&j| active[j])
+                        .map(|&j| var0[j].max(0.0))
+                        .sum::<f64>()
+                        / (active_cnt as f64);
+                    let s_g = mean_var.sqrt();
+                    if s_g > 1e-12 { s_g.max(1e-3) } else { 1.0 }
+                } else {
+                    1.0
+                };
                 for &j in members {
                     scale[j] = sc_g;
                 }
@@ -343,13 +346,19 @@ impl<'a> MaxentObjective<'a> {
             .collect();
         let scaled_beta: Vec<f64> = base_scaled_beta.iter().map(|&b| alpha * b).collect();
         let ridge_diag: Vec<f64> = (0..nf)
-            .map(|j| if active[j] { (1.0 - alpha) * base_scaled_beta[j] } else { 0.0 })
+            .map(|j| {
+                if active[j] {
+                    (1.0 - alpha) * base_scaled_beta[j] * inv_scale[j]
+                } else {
+                    0.0
+                }
+            })
             .collect();
 
         let mut base_group_weights = BTreeMap::new();
         let mut group_weights = BTreeMap::new();
         for (&g, members) in &group_members {
-            let s2 = ssq[&g];
+            let s2 = ssq.get(&g).copied().unwrap_or(0.0);
             let sc_g = members.first().map_or(1.0, |&j| scale[j]);
             let base_w = s2.sqrt() / sc_g;
             base_group_weights.insert(g, base_w);
@@ -369,6 +378,7 @@ impl<'a> MaxentObjective<'a> {
             inv_scale,
             scaled_beta,
             base_scaled_beta,
+            sd_raw,
             ridge_diag,
             alpha,
             n_evals: 0,
@@ -378,23 +388,24 @@ impl<'a> MaxentObjective<'a> {
     pub fn apply_base_multipliers(&mut self, mults: &[f64]) {
         for j in 0..self.base_scaled_beta.len() {
             let m = mults.get(j).copied().unwrap_or(1.0);
+            self.sd_raw[j] *= m;
             self.base_scaled_beta[j] *= m;
             self.scaled_beta[j] = self.alpha * self.base_scaled_beta[j];
             self.ridge_diag[j] = if self.active[j] {
-                (1.0 - self.alpha) * self.base_scaled_beta[j]
+                (1.0 - self.alpha) * self.base_scaled_beta[j] * self.inv_scale[j]
             } else {
                 0.0
             };
         }
         let mut updated_groups = BTreeMap::new();
-        for (&g, &base_w) in &self.base_group_weights {
-            let m = self
-                .group_members
-                .get(&g)
-                .and_then(|mem| mem.first())
-                .and_then(|&j| mults.get(j).copied())
-                .unwrap_or(1.0);
-            let nw = base_w * m;
+        for (&g, members) in &self.group_members {
+            let s2: f64 = members
+                .iter()
+                .filter(|&&j| self.active[j])
+                .map(|&j| self.sd_raw[j] * self.sd_raw[j])
+                .sum();
+            let sc_g = members.first().map_or(1.0, |&j| self.scale[j]);
+            let nw = s2.sqrt() / sc_g;
             updated_groups.insert(g, nw);
             self.group_weights.insert(g, self.alpha * nw);
         }
@@ -609,21 +620,35 @@ impl<'a> MaxentObjective<'a> {
         }
         for (&g, members) in &self.group_members {
             let w = self.group_weights[&g];
-            let norm_g = members.iter().map(|&j| lam[j] * lam[j]).sum::<f64>().sqrt();
+            let norm_g = members
+                .iter()
+                .filter(|&&j| self.active[j])
+                .map(|&j| lam[j] * lam[j])
+                .sum::<f64>()
+                .sqrt();
             if norm_g > 0.0 {
                 for &j in members {
-                    pg_out[j] = smooth_g[j] + w * (lam[j] / norm_g);
+                    pg_out[j] = if self.active[j] {
+                        smooth_g[j] + w * (lam[j] / norm_g)
+                    } else {
+                        0.0
+                    };
                 }
             } else {
                 let g_norm = members
                     .iter()
+                    .filter(|&&j| self.active[j])
                     .map(|&j| smooth_g[j] * smooth_g[j])
                     .sum::<f64>()
                     .sqrt();
                 if g_norm > w && g_norm > 0.0 {
                     let scale = (g_norm - w) / g_norm;
                     for &j in members {
-                        pg_out[j] = smooth_g[j] * scale;
+                        pg_out[j] = if self.active[j] {
+                            smooth_g[j] * scale
+                        } else {
+                            0.0
+                        };
                     }
                 } else {
                     for &j in members {
@@ -645,7 +670,24 @@ impl<'a> MaxentObjective<'a> {
     }
 
     pub fn kkt_sup_norm(&self, pg_scaled: &[f64]) -> f64 {
-        (0..pg_scaled.len()).fold(0.0_f64, |a, j| a.max((pg_scaled[j] * self.scale[j]).abs()))
+        let mut sup = 0.0_f64;
+        for j in 0..pg_scaled.len() {
+            if self.active[j] && self.groups[j] < 0 {
+                sup = sup.max((pg_scaled[j] * self.scale[j]).abs());
+            }
+        }
+        for members in self.group_members.values() {
+            let g2: f64 = members
+                .iter()
+                .filter(|&&j| self.active[j])
+                .map(|&j| {
+                    let v = pg_scaled[j] * self.scale[j];
+                    v * v
+                })
+                .sum();
+            sup = sup.max(g2.sqrt());
+        }
+        sup
     }
 }
 
@@ -672,124 +714,4 @@ pub fn l1_coord_pseudo_grad(x: f64, g: f64, beta: f64, sign_c: i8) -> f64 {
     }
 }
 
-/// Dispatch any [`OptimizerKind`] on a [`FeaturedSpace`], optionally reusing
-/// a cached `var0` variance vector across a regularization path.
-pub fn optimize_featured_space(
-    space: &mut FeaturedSpace,
-    kind: OptimizerKind,
-    opts: &OptimizerOptions,
-) -> Result<OptimizerResult, String> {
-    optimize_featured_space_with_var0(space, kind, opts, None)
-}
-
-pub fn optimize_featured_space_with_var0(
-    space: &mut FeaturedSpace,
-    kind: OptimizerKind,
-    opts: &OptimizerOptions,
-    var0_cache: Option<&[f64]>,
-) -> Result<OptimizerResult, String> {
-    if kind == OptimizerKind::Sequential {
-        if opts.fixed_at_zero.iter().any(|&v| v)
-            || opts.sign_constraints.iter().any(|&s| s != 0)
-            || opts.groups.iter().any(|&g| g >= 0)
-            || (opts.alpha - 1.0).abs() > 1e-15
-            || opts.penalty_kind.is_nonconvex()
-            || opts.penalty_kind.is_grouped()
-        {
-            return Err("sequential optimizer does not support fixed_at_zero, sign_constraints, groups, alpha < 1, or non-convex penalties".to_string());
-        }
-        let is_warm = space.lambdas_slice().iter().any(|&v| v != 0.0);
-        let params = SequentialParams {
-            max_iter: opts.max_iter,
-            convergence_threshold: opts.convergence,
-            beta_multiplier: opts.beta_multiplier,
-            min_deviation: opts.min_deviation,
-            disable_convergence_test: opts.convergence <= 0.0,
-            java_reg_schedule: opts.java_schedule,
-            ..SequentialParams::default()
-        };
-        let mut seq = Sequential::new(space, params)?;
-        if is_warm {
-            seq.set_warm_start(true);
-        }
-        let tr = seq.fit()?;
-        let mut g = vec![0.0; space.num_features()];
-        let (smooth, pen) = space.eval_loss_and_grad(&tr.lambdas, &[], &mut g)?;
-        let obj = MaxentObjective::new(space, &[], &[], &[])?;
-        let mut pg = vec![0.0; g.len()];
-        obj.pseudo_gradient(&tr.lambdas, &g, &mut pg);
-        let df = tr.lambdas.iter().filter(|&&v| v != 0.0).count();
-        return Ok(OptimizerResult {
-            optimizer: "sequential".to_string(),
-            loss: smooth + pen,
-            unpenalized_loss: smooth,
-            penalty: pen,
-            entropy: tr.entropy,
-            log_normalizer: obj.space.log_normalizer(),
-            loglik: obj.space.log_likelihood_multinomial(),
-            nobs: obj.space.num_samples(),
-            df,
-            iterations: tr.iterations,
-            converged: tr.converged,
-            n_evals: tr.iterations,
-            inner_iterations: 0,
-            hessian_builds: 0,
-            hessian_reuses: 0,
-            line_search_trials: 0,
-            max_working_set: 0,
-            hessian_seconds: 0.0,
-            subproblem_seconds: 0.0,
-            line_search_seconds: 0.0,
-            kkt_residual: obj.kkt_sup_norm(&pg),
-            moment_residual: obj.moment_residual_raw(&g),
-            smoothing_bias_bound: 0.0,
-            lambdas: tr.lambdas,
-        });
-    }
-
-    if opts.penalty_kind.is_nonconvex() {
-        return crate::nonconvex::minimize_nonconvex_lla(space, kind, opts, var0_cache);
-    }
-
-    space.set_sample_expectations_schedule(
-        opts.beta_multiplier,
-        opts.min_deviation,
-        opts.java_schedule && opts.feature_kinds.is_empty(),
-    )?;
-    let mut obj = MaxentObjective::new_full(
-        space,
-        &opts.fixed_at_zero,
-        &opts.sign_constraints,
-        &opts.groups,
-        opts.precondition,
-        opts.alpha,
-        var0_cache,
-    )?;
-    if opts.java_schedule && !opts.feature_kinds.is_empty() {
-        let mults = crate::feature_gen::java_kind_multipliers(
-            &opts.feature_kinds,
-            obj.space.num_samples(),
-        );
-        obj.apply_base_multipliers(&mults);
-    }
-
-    dispatch_objective(&mut obj, kind, opts)
-}
-
-pub(crate) fn dispatch_objective(
-    obj: &mut MaxentObjective<'_>,
-    kind: OptimizerKind,
-    opts: &OptimizerOptions,
-) -> Result<OptimizerResult, String> {
-    match kind {
-        OptimizerKind::Sequential => unreachable!(),
-        OptimizerKind::Newton => minimize_newton(obj, opts),
-        OptimizerKind::FistaBb => minimize_fista_bb(obj, opts),
-        OptimizerKind::Owlqn => minimize_owlqn(obj, opts),
-        OptimizerKind::TmpnOrthant => minimize_tmpn_orthant(obj, opts),
-        OptimizerKind::PseudoHuber => minimize_pseudo_huber(obj, opts),
-        OptimizerKind::IrlsRidge => minimize_irls_ridge(obj, opts),
-        OptimizerKind::Hadamard => minimize_hadamard(obj, opts),
-        OptimizerKind::LkjVine => minimize_lkj_vine(obj, opts),
-    }
-}
+pub use crate::dispatch::{optimize_featured_space, optimize_featured_space_with_var0};

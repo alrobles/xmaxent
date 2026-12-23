@@ -32,13 +32,27 @@ test_that("Classic MaxEnt superset: auto types, java schedule, .lambdas I/O, and
     gradient_tolerance = 1e-11, convergence = 1e-12
   )
   expect_lte(fit_nwt$loss, fit_seq$loss + 1e-10)
+})
 
-  # .lambdas export/import round-trip
+test_that("Classic MaxEnt auto types, .lambdas I/O with non-zero bounds, and jackknife work standalone", {
+  skip_if_not_installed("xmaxentrust")
+
+  # .lambdas export/import round-trip with non-[0, 1] physical bounds (LQP basis conversion)
+  set.seed(11)
+  env_phys <- list(
+    bio1 = seq(10, 26, length.out = 60),
+    bio2 = seq(-5, 15, length.out = 60) + sin(seq(0, 4, length.out = 60))
+  )
+  sp_phys <- xmaxent_space(
+    env_phys, 35:54, types = c("linear", "quadratic", "product"),
+    n_hinges = 0L, n_thresholds = 0L, scale_env = "maxent"
+  )
+  fit_phys <- xmaxent_fit(sp_phys, optimizer = "newton", reg_schedule = "java", beta_multiplier = 0.2)
   tmp <- tempfile(fileext = ".lambdas")
-  xmaxent_write_lambdas(sp_j, tmp, fit = fit_seq)
+  xmaxent_write_lambdas(sp_phys, tmp, fit = fit_phys)
   expect_true(file.exists(tmp))
-  lam_loaded <- xmaxent_read_lambdas(sp_j, tmp)
-  expect_equal(lam_loaded, fit_seq$lambdas, tolerance = 1e-12)
+  lam_loaded <- xmaxent_read_lambdas(sp_phys, tmp)
+  expect_equal(lam_loaded, fit_phys$lambdas, tolerance = 1e-11)
 
   # auto & auto_3.3 feature selection + xmaxent_classic() wrapper
   set.seed(12)

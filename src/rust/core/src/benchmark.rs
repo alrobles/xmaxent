@@ -4,8 +4,7 @@ use std::time::Instant;
 
 use maxentrust::FeaturedSpace;
 
-use crate::feature_gen::java_kind_multipliers;
-use crate::objective::{MaxentObjective, OptimizerKind, OptimizerOptions, optimize_featured_space};
+use crate::objective::{OptimizerKind, OptimizerOptions, optimize_featured_space};
 
 #[derive(Debug, Clone)]
 pub struct SolverBenchmarkRow {
@@ -80,19 +79,7 @@ pub fn benchmark_all_solvers(
         let res = optimize_featured_space(space, kind, base_opts)?;
         let wall = t0.elapsed().as_secs_f64();
         let q_hat = space.get_weights();
-        let mut eval_obj = MaxentObjective::new_full(
-            space,
-            &base_opts.fixed_at_zero,
-            &base_opts.sign_constraints,
-            &base_opts.groups,
-            base_opts.precondition,
-            base_opts.alpha,
-            None,
-        )?;
-        if base_opts.java_schedule && !base_opts.feature_kinds.is_empty() {
-            let mults = java_kind_multipliers(&base_opts.feature_kinds, eval_obj.space.num_samples());
-            eval_obj.apply_base_multipliers(&mults);
-        }
+        let mut eval_obj = crate::dispatch::build_scheduled_objective(space, base_opts, None, None)?;
         let x_scaled: Vec<f64> = res
             .lambdas
             .iter()
@@ -261,7 +248,10 @@ mod tests {
             ..OptimizerOptions::default()
         };
         let fit0 = optimize_featured_space(&mut fs_ph, OptimizerKind::PseudoHuber, &ph_opts).unwrap();
-        let sens = bilevel_beta_sensitivity(&mut fs_ph, &fit0.lambdas, 1.0, 0.001, 1e-2, &[], &[]).unwrap();
+        let sens = bilevel_beta_sensitivity(
+            &mut fs_ph, &fit0.lambdas, 1.0, 0.001, 1e-2, &[], &[], false, 1.0, false, &[],
+        )
+        .unwrap();
 
         let h = 1e-4;
         ph_opts.beta_multiplier = 1.0 + h;

@@ -16,25 +16,27 @@ if (status != 0L) {
   stop("cargo vendor failed with exit code ", status, call. = FALSE)
 }
 
-# Vendor the local sibling `maxentrust` and `lkj-core` crates
-local_core <- normalizePath("../maxentrust/src/rust/core", mustWork = FALSE)
-if (dir.exists(local_core)) {
-  dst_core <- file.path(vendor_dir, "maxentrust")
-  unlink(dst_core, recursive = TRUE)
-  dir.create(dst_core, recursive = TRUE, showWarnings = FALSE)
-  file.copy(file.path(local_core, "Cargo.toml"), file.path(dst_core, "Cargo.toml"), overwrite = TRUE)
-  file.copy(file.path(local_core, "src"), dst_core, recursive = TRUE)
-  writeLines('{"files":{},"package":null}', file.path(dst_core, ".cargo-checksum.json"), useBytes = TRUE)
-}
+# Optionally vendor local sibling `maxentrust` and `lkj-core` crates when requested
+if (identical(Sys.getenv("XMAXENT_VENDOR_SIBLINGS"), "1")) {
+  local_core <- normalizePath("../maxentrust/src/rust/core", mustWork = FALSE)
+  if (dir.exists(local_core)) {
+    dst_core <- file.path(vendor_dir, "maxentrust")
+    unlink(dst_core, recursive = TRUE)
+    dir.create(dst_core, recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(local_core, "Cargo.toml"), file.path(dst_core, "Cargo.toml"), overwrite = TRUE)
+    file.copy(file.path(local_core, "src"), dst_core, recursive = TRUE)
+    writeLines('{"files":{},"package":null}', file.path(dst_core, ".cargo-checksum.json"), useBytes = TRUE)
+  }
 
-local_lkj <- normalizePath("../lkj/src/rust/core", mustWork = FALSE)
-if (dir.exists(local_lkj)) {
-  dst_lkj <- file.path(vendor_dir, "lkj-core")
-  unlink(dst_lkj, recursive = TRUE)
-  dir.create(dst_lkj, recursive = TRUE, showWarnings = FALSE)
-  file.copy(file.path(local_lkj, "Cargo.toml"), file.path(dst_lkj, "Cargo.toml"), overwrite = TRUE)
-  file.copy(file.path(local_lkj, "src"), dst_lkj, recursive = TRUE)
-  writeLines('{"files":{},"package":null}', file.path(dst_lkj, ".cargo-checksum.json"), useBytes = TRUE)
+  local_lkj <- normalizePath("../lkj/src/rust/core", mustWork = FALSE)
+  if (dir.exists(local_lkj)) {
+    dst_lkj <- file.path(vendor_dir, "lkj-core")
+    unlink(dst_lkj, recursive = TRUE)
+    dir.create(dst_lkj, recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(local_lkj, "Cargo.toml"), file.path(dst_lkj, "Cargo.toml"), overwrite = TRUE)
+    file.copy(file.path(local_lkj, "src"), dst_lkj, recursive = TRUE)
+    writeLines('{"files":{},"package":null}', file.path(dst_lkj, ".cargo-checksum.json"), useBytes = TRUE)
+  }
 }
 
 crates <- sort(list.dirs(vendor_dir, full.names = TRUE, recursive = FALSE))

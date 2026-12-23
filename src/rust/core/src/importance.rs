@@ -120,6 +120,12 @@ pub fn compute_predictive_importance(
     if occ.is_empty() {
         return Err("sample_indices must not be empty".to_string());
     }
+    if lambdas.len() != evals.len() {
+        return Err("lambdas length must equal num_features".to_string());
+    }
+    if lambdas.iter().any(|v| !v.is_finite()) {
+        return Err("lambdas must be finite".to_string());
+    }
     let n_vars = env_names.len();
     if env_cols.len() != n_vars {
         return Err("env column count mismatch".to_string());

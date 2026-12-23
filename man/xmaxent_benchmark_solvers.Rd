@@ -22,7 +22,7 @@ xmaxent_benchmark_solvers(
   lkj_eta = 1.05,
   alpha = 1,
   gamma = NULL,
-  lla_steps = 3L,
+  lla_steps = 12L,
   nonconvex_tau = 0.02,
   anderson_memory = 5L,
   reg_schedule = c("uniform", "java")

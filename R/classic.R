@@ -31,6 +31,18 @@ xmaxent_read_lambdas <- function(space, file) {
   space$read_lambdas(as.character(file)[1L])
 }
 
+.validate_0based_indices <- function(idx, n_max, name = "test_indices") {
+  if (!is.numeric(idx) || !length(idx) || anyNA(idx) || any(!is.finite(idx)) ||
+      any(abs(idx - round(idx)) > 0)) {
+    stop(sprintf("`%s` must be a non-empty finite integer vector.", name), call. = FALSE)
+  }
+  idx_i <- as.integer(idx)
+  if (any(idx_i < 0L | idx_i >= n_max)) {
+    stop(sprintf("`%s` indices must be in [0, %d].", name, n_max - 1L), call. = FALSE)
+  }
+  idx_i
+}
+
 #' Evaluate MaxEnt Predictions with Classic Threshold & Partial-ROC Metrics
 #'
 #' Computes discrimination and calibration metrics in Rust (`auc`, `max_tss`,
@@ -86,15 +98,24 @@ xmaxent_evaluate <- function(
         stop("`test_indices` (0-based) must be provided with `newdata`.", call. = FALSE)
       }
       all_pred <- xmaxent_predict(space, newdata, fit = fit, type = type)
-      idx <- as.integer(test_indices) + 1L
-      presence <- all_pred[idx]
+      idx0 <- .validate_0based_indices(test_indices, length(all_pred), "test_indices")
+      presence <- all_pred[idx0 + 1L]
       presence <- presence[is.finite(presence)]
       background <- all_pred[is.finite(all_pred)]
-      hl <- xmaxent_heldout_loglik(space, newdata, test_indices, fit = fit)
+      hl <- xmaxent_heldout_loglik(space, newdata, idx0, fit = fit)
       ipp_ll <- hl$loglik
-      gain <- hl$test_gain
+      gain <- hl$mean_log_score + log(max(hl$n_test_bg, 1L))
     } else {
-      if (length(lam)) space$set_lambdas(lam)
+      idx0 <- if (!is.null(test_indices)) {
+        .validate_0based_indices(test_indices, inf$num_points, "test_indices")
+      } else {
+        NULL
+      }
+      orig_lam <- space$get_lambdas()
+      if (length(lam)) {
+        on.exit(space$set_lambdas(orig_lam), add = TRUE)
+        space$set_lambdas(lam)
+      }
       q <- space$weights()
       st <- space$calibration_stats(lam)
       if (is.null(background)) {
@@ -106,13 +127,18 @@ xmaxent_evaluate <- function(
         )
       }
       if (is.null(presence)) {
-        if (is.null(test_indices)) {
+        if (is.null(idx0)) {
           stop("Provide `presence` or `test_indices` when evaluating on training `space`.", call. = FALSE)
         }
-        presence <- background[as.integer(test_indices) + 1L]
+        presence <- background[idx0 + 1L]
       }
-      ipp_ll <- space$loglik()
-      gain <- ipp_ll / max(inf$num_samples, 1L) + log(max(inf$num_points, 1L))
+      if (!is.null(idx0)) {
+        ipp_ll <- sum(log(pmax(q[idx0 + 1L], 1e-300)))
+        gain <- ipp_ll / length(idx0) - inf$null_loglik / max(inf$num_samples, 1L)
+      } else {
+        ipp_ll <- space$loglik()
+        gain <- (ipp_ll - inf$null_loglik) / max(inf$num_samples, 1L)
+      }
     }
   }
 

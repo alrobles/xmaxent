@@ -134,7 +134,7 @@ pub fn minimize_owlqn(
         }
         if (f_prev - f).abs() < opts.convergence * 1e-4 {
             small_streak += 1;
-            if small_streak >= 3 && kkt < 5.0 * opts.gradient_tolerance {
+            if small_streak >= 3 && kkt < opts.gradient_tolerance {
                 converged = true;
                 break;
             }

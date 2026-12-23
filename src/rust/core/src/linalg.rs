@@ -164,6 +164,8 @@ pub fn symmetric_jacobi_eigen(a: &[f64], k: usize) -> Result<(Vec<f64>, Vec<f64>
         v[i * k + i] = 1.0;
     }
 
+    let diag_scale = (0..k).fold(0.0_f64, |acc, i| acc.max(d[i * k + i].abs()));
+    let tol = 1e-14 * diag_scale.max(1e-300);
     let max_sweeps = 60 * k * k.max(1);
     for _ in 0..max_sweeps {
         let mut p_max = 0usize;
@@ -179,7 +181,7 @@ pub fn symmetric_jacobi_eigen(a: &[f64], k: usize) -> Result<(Vec<f64>, Vec<f64>
                 }
             }
         }
-        if off_max <= 1e-14 {
+        if off_max <= tol {
             break;
         }
         jacobi_rotate(&mut d, &mut v, k, p_max, q_max);
@@ -313,7 +315,7 @@ pub fn solve_group_secular_eigen(evals: &[f64], q_vecs: &[f64], rhs: &[f64], w_g
         let mut u_hi = ((r_norm / w_g) - 1.0) / lam_min;
         let mut u = u_lo;
         let w2 = w_g * w_g;
-        if (u_hi - u_lo) <= 1e-14 * u_hi.max(1.0) {
+        if (u_hi - u_lo) <= 1e-14 * u_hi.abs().max(1e-300) {
             u = 0.5 * (u_lo + u_hi);
         } else {
             for _ in 0..25 {
@@ -327,7 +329,9 @@ pub fn solve_group_secular_eigen(evals: &[f64], q_vecs: &[f64], rhs: &[f64], w_g
                     f_u += r2 * inv2;
                     fp_u -= 2.0 * lam_i * r2 * inv2 / denom;
                 }
-                if f_u.abs() <= 1e-14 * w2.max(1e-30) || (u_hi - u_lo) <= 1e-14 * u.max(1e-15) {
+                if f_u.abs() <= 1e-14 * w2.max(1e-300)
+                    || (u_hi - u_lo) <= 1e-13 * u.abs().max(u_lo.abs()).max(1e-300)
+                {
                     break;
                 }
                 if f_u > 0.0 {

@@ -59,8 +59,8 @@ SEXP savvy_XMaxentSpace_beta_max__impl(SEXP self__, SEXP c_arg__min_deviation, S
     return handle_result(res);
 }
 
-SEXP savvy_XMaxentSpace_bilevel_sensitivity__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__fixed_at_zero) {
-    SEXP res = savvy_XMaxentSpace_bilevel_sensitivity__ffi(self__, c_arg__lambdas, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__smoothing_eps, c_arg__fixed_at_zero);
+SEXP savvy_XMaxentSpace_bilevel_sensitivity__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__fixed_at_zero, SEXP c_arg__precondition, SEXP c_arg__alpha, SEXP c_arg__java_schedule) {
+    SEXP res = savvy_XMaxentSpace_bilevel_sensitivity__ffi(self__, c_arg__lambdas, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__smoothing_eps, c_arg__fixed_at_zero, c_arg__precondition, c_arg__alpha, c_arg__java_schedule);
     return handle_result(res);
 }
 
@@ -76,6 +76,11 @@ SEXP savvy_XMaxentSpace_fit_path__impl(SEXP self__, SEXP c_arg__betas, SEXP c_ar
 
 SEXP savvy_XMaxentSpace_from_env__impl(SEXP c_arg__vars, SEXP c_arg__sample_indices, SEXP c_arg__types, SEXP c_arg__n_hinges, SEXP c_arg__n_thresholds, SEXP c_arg__n_splines, SEXP c_arg__spline_degree, SEXP c_arg__bias_weights, SEXP c_arg__prior_offsets, SEXP c_arg__scale_env, SEXP c_arg__smooth_width, SEXP c_arg__categorical, SEXP c_arg__monotone, SEXP c_arg__ispline_sign) {
     SEXP res = savvy_XMaxentSpace_from_env__ffi(c_arg__vars, c_arg__sample_indices, c_arg__types, c_arg__n_hinges, c_arg__n_thresholds, c_arg__n_splines, c_arg__spline_degree, c_arg__bias_weights, c_arg__prior_offsets, c_arg__scale_env, c_arg__smooth_width, c_arg__categorical, c_arg__monotone, c_arg__ispline_sign);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentSpace_get_lambdas__impl(SEXP self__) {
+    SEXP res = savvy_XMaxentSpace_get_lambdas__ffi(self__);
     return handle_result(res);
 }
 
@@ -145,10 +150,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_xmaxent_lkj_cor_ffi__impl", (DL_FUNC) &savvy_xmaxent_lkj_cor_ffi__impl, 4},
     {"savvy_XMaxentSpace_benchmark_solvers__impl", (DL_FUNC) &savvy_XMaxentSpace_benchmark_solvers__impl, 21},
     {"savvy_XMaxentSpace_beta_max__impl", (DL_FUNC) &savvy_XMaxentSpace_beta_max__impl, 6},
-    {"savvy_XMaxentSpace_bilevel_sensitivity__impl", (DL_FUNC) &savvy_XMaxentSpace_bilevel_sensitivity__impl, 6},
+    {"savvy_XMaxentSpace_bilevel_sensitivity__impl", (DL_FUNC) &savvy_XMaxentSpace_bilevel_sensitivity__impl, 9},
     {"savvy_XMaxentSpace_calibration_stats__impl", (DL_FUNC) &savvy_XMaxentSpace_calibration_stats__impl, 2},
     {"savvy_XMaxentSpace_fit_path__impl", (DL_FUNC) &savvy_XMaxentSpace_fit_path__impl, 28},
     {"savvy_XMaxentSpace_from_env__impl", (DL_FUNC) &savvy_XMaxentSpace_from_env__impl, 14},
+    {"savvy_XMaxentSpace_get_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_get_lambdas__impl, 1},
     {"savvy_XMaxentSpace_info__impl", (DL_FUNC) &savvy_XMaxentSpace_info__impl, 1},
     {"savvy_XMaxentSpace_loglik__impl", (DL_FUNC) &savvy_XMaxentSpace_loglik__impl, 1},
     {"savvy_XMaxentSpace_mess__impl", (DL_FUNC) &savvy_XMaxentSpace_mess__impl, 2},

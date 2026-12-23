@@ -126,7 +126,7 @@ xmaxent_path <- function(
     fixed_at_zero = NULL,
     alpha = 1.0,
     gamma = NULL,
-    lla_steps = 3L,
+    lla_steps = 12L,
     nonconvex_tau = 0.02,
     anderson_memory = 5L,
     reg_schedule = c("uniform", "java")) {
@@ -147,13 +147,17 @@ xmaxent_path <- function(
     fixed_at_zero
   }
 
+  alp <- .scalar_double(alpha, "alpha")
   if (is.null(betas)) {
+    if (alp <= 0) {
+      stop("Provide an explicit `betas` vector when `alpha = 0` (pure Ridge has no finite `beta_max`).", call. = FALSE)
+    }
     nb <- .scalar_int(n_betas, "n_betas")
     if (nb < 2L) stop("`n_betas` must be >= 2 when `betas` is NULL.", call. = FALSE)
     bmr <- .scalar_double(beta_min_ratio, "beta_min_ratio")
     if (bmr <= 0 || bmr >= 1) stop("`beta_min_ratio` must be in (0, 1).", call. = FALSE)
     bmax <- xmaxent_beta_max(
-      space, penalty = penalty, groups = groups, alpha = alpha,
+      space, penalty = penalty, groups = groups, alpha = alp,
       min_deviation = min_deviation, fixed_at_zero = fixed_at_zero,
       reg_schedule = reg_schedule
     )
@@ -186,7 +190,7 @@ xmaxent_path <- function(
     .scalar_double(lkj_eta, "lkj_eta"),
     faz,
     grp_vec,
-    .scalar_double(alpha, "alpha"),
+    alp,
     .resolve_nonconvex_gamma(gamma),
     .scalar_int(lla_steps, "lla_steps"),
     .scalar_double(nonconvex_tau, "nonconvex_tau"),

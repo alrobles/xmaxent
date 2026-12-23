@@ -33,7 +33,6 @@ xmaxent_response_curve <- function(
     stop(sprintf("Unknown variable(s): %s", paste(bad, collapse = ", ")), call. = FALSE)
   }
   base_vals <- if (fixed == "median") inf$var_medians else inf$var_means
-  cat_mask <- isTRUE(inf$is_categorical) || !is.null(inf$is_categorical)
   if (!is.null(inf$is_categorical) && !is.null(inf$var_modes)) {
     base_vals[inf$is_categorical] <- inf$var_modes[inf$is_categorical]
   }
@@ -53,7 +52,7 @@ xmaxent_response_curve <- function(
     } else {
       seq(inf$var_mins[vi], inf$var_maxs[vi], length.out = ng)
     }
-    df <- as.data.frame(as.list(base_vals))[rep(1L, length(grid_v)), , drop = FALSE]
+    df <- as.data.frame(as.list(base_vals), check.names = FALSE)[rep(1L, length(grid_v)), , drop = FALSE]
     df[[vn]] <- grid_v
     resp <- xmaxent_predict(space, df, fit = fit, type = type)
     out_list[[i]] <- data.frame(
@@ -127,7 +126,16 @@ xmaxent_importance <- function(
   cols <- .normalize_newdata(env, inf$env_names, attr(space, "factor_levels", exact = TRUE))
   lam <- .extract_lambdas_arg(fit, inf$num_features)
   occ <- as.integer(sample_indices)
-  bw <- if (is.null(bias_weights)) numeric(0) else as.double(bias_weights)
+  bw <- if (is.null(bias_weights)) {
+    numeric(0)
+  } else {
+    bw_v <- as.double(bias_weights)
+    if (length(bw_v) != length(cols[[1L]]) || anyNA(bw_v) || any(!is.finite(bw_v)) ||
+        any(bw_v < 0) || !any(bw_v > 0)) {
+      stop("`bias_weights` must be finite, non-negative, not all zero, and match nrow(env).", call. = FALSE)
+    }
+    bw_v
+  }
   res <- space$predictive_importance(cols, occ, lam, bw, np, .scalar_int(seed, "seed"))
   as.data.frame(res, stringsAsFactors = FALSE)
 }

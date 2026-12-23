@@ -15,10 +15,25 @@ if [ $? -ne 0 ] || [ -z "${RUSTC_VERSION}" ]; then
   exit 1
 fi
 
+RUSTC_SEMVER="$(echo "${RUSTC_VERSION}" | sed -n 's/^rustc \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')"
+if [ -n "${RUSTC_SEMVER}" ]; then
+  RUSTC_MAJOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f1)"
+  RUSTC_MINOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f2)"
+  if [ "${RUSTC_MAJOR}" -lt 1 ] || { [ "${RUSTC_MAJOR}" -eq 1 ] && [ "${RUSTC_MINOR}" -lt 88 ]; }; then
+    echo "ERROR: Found '${RUSTC_VERSION}', but xmaxentrust requires rustc >= 1.88.0." >&2
+    exit 1
+  fi
+fi
+
 echo "using Rust package manager: '${CARGO_VERSION}'"
 echo "using Rust compiler: '${RUSTC_VERSION}'"
 
 CC_CMD="${CC:-gcc}"
+if command -v x86_64-w64-mingw32.static.posix-gcc.exe >/dev/null 2>&1; then
+  CARGO_LINKER="x86_64-w64-mingw32.static.posix-gcc.exe"
+else
+  CARGO_LINKER="${CC_CMD}"
+fi
 MACHINE="$("${CC_CMD}" -dumpmachine 2>/dev/null || echo x86_64-w64-mingw32)"
 case "${MACHINE}" in
   aarch64*) TARGET="aarch64-pc-windows-gnullvm" ;;
@@ -59,4 +74,5 @@ sed -e "s|@TARGET@|${TARGET}|g" \
     -e "s|@VENDORING@|${VENDORING}|g" \
     -e "s|@OFFLINE_OPTION@|${OFFLINE_OPTION}|g" \
     -e "s|@PATCH_OVERRIDE@|${PATCH_OVERRIDE}|g" \
+    -e "s|@CARGO_LINKER@|${CARGO_LINKER}|g" \
     src/Makevars.win.in > src/Makevars.win

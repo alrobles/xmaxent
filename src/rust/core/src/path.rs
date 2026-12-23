@@ -196,8 +196,13 @@ fn verify_kkt_and_expand(
         if any_out {
             let grp_viol = members
                 .iter()
-                .map(|&j| (pg[j] * obj.scale[j]).abs())
-                .fold(0.0_f64, f64::max);
+                .filter(|&&j| obj.active[j])
+                .map(|&j| {
+                    let v = pg[j] * obj.scale[j];
+                    v * v
+                })
+                .sum::<f64>()
+                .sqrt();
             if grp_viol >= tol {
                 for &j in members {
                     if obj.active[j] {
@@ -282,7 +287,10 @@ pub fn fit_regularization_path(
     let null_loglik = space.log_likelihood_multinomial();
     let nobs = space.num_samples();
 
+    let has_exact_l1_zero = !(kind == OptimizerKind::PseudoHuber
+        && (!base_opts.homotopy || !base_opts.polish_cd));
     let use_sr = strong_rule
+        && has_exact_l1_zero
         && base_opts.alpha > 0.0
         && kind != OptimizerKind::Sequential
         && !base_opts.penalty_kind.is_nonconvex();
@@ -300,7 +308,8 @@ pub fn fit_regularization_path(
     for &beta_k in &betas {
         step_opts.beta_multiplier = beta_k;
         let is_all_zero = space.lambdas_slice().iter().all(|&v| v == 0.0);
-        let mut fit = if !base_opts.penalty_kind.is_nonconvex()
+        let mut fit = if has_exact_l1_zero
+            && !base_opts.penalty_kind.is_nonconvex()
             && base_opts.alpha > 0.0
             && beta_k >= beta_max * (1.0 + 1e-12)
             && is_all_zero
@@ -364,7 +373,7 @@ pub fn fit_regularization_path(
             let mut final_fit: Option<OptimizerResult> = None;
             let mut g_full = vec![0.0_f64; nf];
             for round in 0..5 {
-                if !survivors.iter().any(|&v| v) && round == 0 {
+                if !survivors.iter().any(|&v| v) && round == 0 && is_all_zero {
                     // Check KKT at current zero point directly
                     let cur_lam = space.lambdas_slice().to_vec();
                     space.eval_loss_and_grad(&cur_lam, &[], &mut g_full)?;
@@ -456,8 +465,36 @@ pub fn fit_regularization_path(
                 );
                 f_sub.kkt_residual = full_kkt;
                 f_sub.moment_residual = check_obj.moment_residual_raw(&g_full);
-                if !viol || round == 4 {
+                if !viol {
                     final_fit = Some(f_sub);
+                    break;
+                }
+                if round == 4 {
+                    step_opts.fixed_at_zero = user_fixed.clone();
+                    let mut f_full = optimize_featured_space_with_var0(
+                        space,
+                        kind,
+                        &step_opts,
+                        if base_opts.precondition { Some(&var0) } else { None },
+                    )?;
+                    space.eval_loss_and_grad(&f_full.lambdas, &[], &mut g_full)?;
+                    let check_full = crate::dispatch::build_scheduled_objective(
+                        space,
+                        &step_opts,
+                        Some(&user_fixed),
+                        if base_opts.precondition { Some(&var0) } else { None },
+                    )?;
+                    let (_, kkt_full) = verify_kkt_and_expand(
+                        &check_full,
+                        &f_full.lambdas,
+                        &g_full,
+                        &mut survivors,
+                        step_opts.gradient_tolerance,
+                    );
+                    f_full.kkt_residual = kkt_full;
+                    f_full.moment_residual = check_full.moment_residual_raw(&g_full);
+                    f_full.converged = f_full.converged && kkt_full < step_opts.gradient_tolerance;
+                    final_fit = Some(f_full);
                     break;
                 }
             }
@@ -479,16 +516,16 @@ pub fn fit_regularization_path(
 
         if let Some(ref mut rf_vec) = refits {
             let pen_lam = fit.lambdas.clone();
-            let rf = relaxed_refit(
+            let rf_res = relaxed_refit(
                 space,
                 &pen_lam,
                 &base_opts.sign_constraints,
                 base_opts.max_iter,
-            )?;
-            space.set_lambdas(&pen_lam)?;
-            space.set_linear_predictor()?;
-            space.set_density()?;
-            rf_vec.push(rf);
+            );
+            let _ = space.set_lambdas(&pen_lam);
+            let _ = space.set_linear_predictor();
+            let _ = space.set_density();
+            rf_vec.push(rf_res?);
         }
         let _ = &mut fit;
         fits.push(fit);

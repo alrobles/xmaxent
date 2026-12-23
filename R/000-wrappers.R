@@ -62,8 +62,8 @@ NULL
 }
 
 `XMaxentSpace_bilevel_sensitivity` <- function(self) {
-  function(`lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`) {
-    .Call(savvy_XMaxentSpace_bilevel_sensitivity__impl, `self`, `lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`)
+  function(`lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`, `precondition`, `alpha`, `java_schedule`) {
+    .Call(savvy_XMaxentSpace_bilevel_sensitivity__impl, `self`, `lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`, `precondition`, `alpha`, `java_schedule`)
   }
 }
 
@@ -76,6 +76,12 @@ NULL
 `XMaxentSpace_fit_path` <- function(self) {
   function(`betas`, `optimizer`, `penalty_kind`, `relaxed`, `strong_rule`, `max_iter`, `convergence`, `min_deviation`, `lbfgs_memory`, `gradient_tolerance`, `newton_working_set`, `hessian_refresh`, `cg_switch_threshold`, `smoothing_eps`, `homotopy`, `polish_cd`, `precondition`, `vine_rank`, `lkj_eta`, `fixed_at_zero`, `groups`, `alpha`, `nonconvex_gamma`, `lla_steps`, `nonconvex_tau`, `anderson_memory`, `java_schedule`) {
     .Call(savvy_XMaxentSpace_fit_path__impl, `self`, `betas`, `optimizer`, `penalty_kind`, `relaxed`, `strong_rule`, `max_iter`, `convergence`, `min_deviation`, `lbfgs_memory`, `gradient_tolerance`, `newton_working_set`, `hessian_refresh`, `cg_switch_threshold`, `smoothing_eps`, `homotopy`, `polish_cd`, `precondition`, `vine_rank`, `lkj_eta`, `fixed_at_zero`, `groups`, `alpha`, `nonconvex_gamma`, `lla_steps`, `nonconvex_tau`, `anderson_memory`, `java_schedule`)
+  }
+}
+
+`XMaxentSpace_get_lambdas` <- function(self) {
+  function() {
+    .Call(savvy_XMaxentSpace_get_lambdas__impl, `self`)
   }
 }
 
@@ -159,6 +165,7 @@ NULL
   e$`bilevel_sensitivity` <- `XMaxentSpace_bilevel_sensitivity`(ptr)
   e$`calibration_stats` <- `XMaxentSpace_calibration_stats`(ptr)
   e$`fit_path` <- `XMaxentSpace_fit_path`(ptr)
+  e$`get_lambdas` <- `XMaxentSpace_get_lambdas`(ptr)
   e$`info` <- `XMaxentSpace_info`(ptr)
   e$`loglik` <- `XMaxentSpace_loglik`(ptr)
   e$`mess` <- `XMaxentSpace_mess`(ptr)

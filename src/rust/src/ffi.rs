@@ -92,11 +92,14 @@ impl XMaxentSpace {
             if monotone.len() != n_vars {
                 return Err(to_savvy_err("monotone vector length must match env variables"));
             }
-            monotone
-                .as_slice()
-                .iter()
-                .map(|&v| v.clamp(-1, 1) as i8)
-                .collect()
+            let mut out = Vec::with_capacity(n_vars);
+            for &v in monotone.as_slice() {
+                if v == i32::MIN {
+                    return Err(to_savvy_err("monotone vector must not contain NA"));
+                }
+                out.push(v.clamp(-1, 1) as i8);
+            }
+            out
         };
         let scale_mode = EnvScaleMode::from_str_name(scale_env).map_err(to_savvy_err)?;
         let spec = ExtendedFeatureSpec {
@@ -151,9 +154,9 @@ impl XMaxentSpace {
 
     pub fn info(&self) -> savvy::Result<Sexp> {
         let mut out = OwnedListSexp::new(25, true)?;
-        let _ = out.set_name_and_value(0, "num_points", OwnedIntegerSexp::try_from_scalar(self.space.num_points() as i32)?);
-        let _ = out.set_name_and_value(1, "num_samples", OwnedIntegerSexp::try_from_scalar(self.space.num_samples() as i32)?);
-        let _ = out.set_name_and_value(2, "num_features", OwnedIntegerSexp::try_from_scalar(self.space.num_features() as i32)?);
+        let _ = out.set_name_and_value(0, "num_points", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_points())?)?);
+        let _ = out.set_name_and_value(1, "num_samples", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_samples())?)?);
+        let _ = out.set_name_and_value(2, "num_features", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_features())?)?);
         let names: Vec<&str> = self.meta.iter().map(|m| m.name.as_str()).collect();
         let kinds: Vec<&str> = self.meta.iter().map(|m| m.kind.as_str()).collect();
         let sc: Vec<i32> = self.meta.iter().map(|m| m.sign_constraint as i32).collect();
@@ -248,6 +251,9 @@ impl XMaxentSpace {
 
     pub fn mess(&self, newdata: ListSexp) -> savvy::Result<Sexp> {
         let env_cols = list_to_env_vecs_allow_na(newdata)?;
+        if env_cols.len() != self.env_names.len() {
+            return Err(to_savvy_err("newdata variable count must match space"));
+        }
         let cont_idx: Vec<usize> = (0..self.env_names.len())
             .filter(|&k| !self.is_categorical[k])
             .collect();
@@ -267,6 +273,10 @@ impl XMaxentSpace {
         let _ = out.set_name_and_value(1, "mod_var", OwnedIntegerSexp::try_from_slice(&res.mod_var)?);
         let _ = out.set_name_and_value(2, "clamp", OwnedRealSexp::try_from_slice(&res.clamp_mag)?);
         Ok(out.into())
+    }
+
+    pub fn get_lambdas(&self) -> savvy::Result<Sexp> {
+        Ok(OwnedRealSexp::try_from_slice(self.space.lambdas_slice())?.into())
     }
 
     pub fn set_lambdas(&mut self, lambdas: RealSexp) -> savvy::Result<()> {
@@ -318,11 +328,7 @@ impl XMaxentSpace {
         if kind == OptimizerKind::Sequential && self.scale_env != "maxent" {
             return Err(to_savvy_err("`sequential` requires scale_env = 'maxent' ([0, 1] features)"));
         }
-        let sc: Vec<i8> = if kind == OptimizerKind::Sequential {
-            Vec::new()
-        } else {
-            self.meta.iter().map(|m| m.sign_constraint).collect()
-        };
+        let sc: Vec<i8> = self.meta.iter().map(|m| m.sign_constraint).collect();
         let fixed = logical_to_bools(fixed_at_zero, "fixed_at_zero")?;
         let grp: Vec<i32> = if groups.is_empty() { Vec::new() } else { groups.as_slice().to_vec() };
         let fkinds = self.java_feature_kinds(java_schedule);
@@ -420,11 +426,7 @@ impl XMaxentSpace {
         if kind == OptimizerKind::Sequential && self.scale_env != "maxent" {
             return Err(to_savvy_err("`sequential` requires scale_env = 'maxent' ([0, 1] features)"));
         }
-        let sc: Vec<i8> = if kind == OptimizerKind::Sequential {
-            Vec::new()
-        } else {
-            self.meta.iter().map(|m| m.sign_constraint).collect()
-        };
+        let sc: Vec<i8> = self.meta.iter().map(|m| m.sign_constraint).collect();
         let fixed = logical_to_bools(fixed_at_zero, "fixed_at_zero")?;
         let grp: Vec<i32> = if groups.is_empty() { Vec::new() } else { groups.as_slice().to_vec() };
         let fkinds = self.java_feature_kinds(java_schedule);
@@ -556,6 +558,8 @@ impl XMaxentSpace {
             Some(bias_weights.as_slice())
         };
         let evals: Vec<_> = self.meta.iter().map(|m| m.eval.clone()).collect();
+        let seed_u64 = u64::try_from(seed)
+            .map_err(|_| to_savvy_err("seed must be a non-negative integer"))?;
         let rows = compute_predictive_importance(
             &evals,
             &self.env_names,
@@ -564,7 +568,7 @@ impl XMaxentSpace {
             lam_slice,
             bw_opt,
             n_perm.max(1) as usize,
-            seed as u64,
+            seed_u64,
         )
         .map_err(to_savvy_err)?;
         importance_to_sexp(&rows)
@@ -577,6 +581,9 @@ impl XMaxentSpace {
         min_deviation: f64,
         smoothing_eps: f64,
         fixed_at_zero: LogicalSexp,
+        precondition: bool,
+        alpha: f64,
+        java_schedule: bool,
     ) -> savvy::Result<Sexp> {
         let sc: Vec<i8> = self.meta.iter().map(|m| m.sign_constraint).collect();
         let fixed: Vec<bool> = if fixed_at_zero.is_empty() {
@@ -591,6 +598,7 @@ impl XMaxentSpace {
             }
             out
         };
+        let fkinds = self.java_feature_kinds(java_schedule);
         let saved_lam = self.space.lambdas_slice().to_vec();
         let sens_res = bilevel_beta_sensitivity(
             &mut self.space,
@@ -600,6 +608,10 @@ impl XMaxentSpace {
             smoothing_eps,
             &fixed,
             &sc,
+            precondition,
+            alpha,
+            java_schedule,
+            &fkinds,
         );
         let _ = self.space.set_lambdas(&saved_lam);
         let _ = self.space.set_linear_predictor();
@@ -691,7 +703,7 @@ impl XMaxentSpace {
     }
 
     pub fn read_lambdas(&mut self, path: &str) -> savvy::Result<Sexp> {
-        crate::classic_ffi::read_space_lambdas(&mut self.space, path)
+        crate::classic_ffi::read_space_lambdas(&mut self.space, &self.scale_env, &self.meta, path)
     }
 }
 
@@ -718,7 +730,8 @@ impl XMaxentSpace {
 #[savvy]
 pub fn xmaxent_lkj_cor_ffi(dim: i32, eta: f64, onion: bool, seed: i32) -> savvy::Result<Sexp> {
     let d = usize::try_from(dim).map_err(|_| to_savvy_err("dim must be >= 1"))?;
-    let res = generate_lkj_correlation(d, eta, onion, seed as u64).map_err(to_savvy_err)?;
+    let seed_u64 = u64::try_from(seed).map_err(|_| to_savvy_err("seed must be >= 0"))?;
+    let res = generate_lkj_correlation(d, eta, onion, seed_u64).map_err(to_savvy_err)?;
     let mut out = OwnedListSexp::new(3, true)?;
     let _ = out.set_name_and_value(0, "cor", OwnedRealSexp::try_from_slice(&res.cor)?);
     let _ = out.set_name_and_value(1, "cholesky", OwnedRealSexp::try_from_slice(&res.factor_w)?);

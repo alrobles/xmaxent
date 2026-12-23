@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "xmaxentrust-r"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 rust-version = "1.88"
 publish = false
@@ -16,7 +16,7 @@ crate-type = ["staticlib"]
 [dependencies]
 savvy = "0.11.0"
 xmaxentrust-core = { path = "./core" }
-maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust" }
+maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust", default-features = false }
 lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }
 
 [profile.release]

@@ -9,7 +9,7 @@ use maxentrust::FeaturedSpace;
 
 use crate::objective::{
     MaxentObjective, OptimizerKind, OptimizerOptions, OptimizerResult, PenaltyKind,
-    dispatch_objective, optimize_featured_space_with_var0,
+    optimize_featured_space_with_var0,
 };
 
 pub(crate) fn resolve_gamma(kind: PenaltyKind, gamma: f64) -> Result<f64, String> {
@@ -196,21 +196,17 @@ pub fn minimize_nonconvex_lla(
         last_res = Some(init_res);
     }
 
-    let mut prev_coord_mult = vec![1.0_f64; nf];
+    let mut prev_coord_mult = if is_cold {
+        vec![1.0_f64; nf]
+    } else {
+        vec![f64::NAN; nf]
+    };
     let mut prev_group_mult: BTreeMap<i32, f64> = BTreeMap::new();
     let n_stages = opts.lla_steps.max(1);
+    let mut stopped_by_dm = false;
 
     for _stage in 0..n_stages {
-        space.set_sample_expectations(opts.beta_multiplier, opts.min_deviation)?;
-        let mut obj = MaxentObjective::new_full(
-            space,
-            &opts.fixed_at_zero,
-            &opts.sign_constraints,
-            &opts.groups,
-            opts.precondition,
-            opts.alpha,
-            var0_ref,
-        )?;
+        let mut obj = crate::dispatch::build_scheduled_objective(space, opts, None, var0_ref)?;
         let x_cur = obj.initial_scaled_x();
 
         let mut coord_mult = vec![1.0_f64; nf];
@@ -225,6 +221,7 @@ pub fn minimize_nonconvex_lla(
         for (&g, members) in &obj.group_members {
             let norm_g = members
                 .iter()
+                .filter(|&&j| obj.active[j])
                 .map(|&j| x_cur[j] * x_cur[j])
                 .sum::<f64>()
                 .sqrt();
@@ -238,7 +235,7 @@ pub fn minimize_nonconvex_lla(
         let max_dm = coord_mult
             .iter()
             .zip(prev_coord_mult.iter())
-            .map(|(&a, &b)| (a - b).abs())
+            .map(|(&a, &b)| if b.is_finite() { (a - b).abs() } else { f64::INFINITY })
             .chain(
                 group_mult
                     .iter()
@@ -247,7 +244,7 @@ pub fn minimize_nonconvex_lla(
             .fold(0.0_f64, f64::max);
 
         obj.apply_penalty_multipliers(&coord_mult, &group_mult);
-        let stage_res = dispatch_objective(&mut obj, base_kind, &stage_opts)?;
+        let stage_res = crate::dispatch::dispatch_objective(&mut obj, base_kind, &stage_opts)?;
         total_iters += stage_res.iterations;
         total_evals += stage_res.n_evals;
         total_inner += stage_res.inner_iterations;
@@ -263,30 +260,59 @@ pub fn minimize_nonconvex_lla(
         prev_coord_mult = coord_mult;
         prev_group_mult = group_mult;
         if done {
+            stopped_by_dm = true;
             break;
         }
     }
 
     let mut res = last_res.ok_or("LLA produced no result")?;
-    space.set_sample_expectations(opts.beta_multiplier, opts.min_deviation)?;
-    let obj_final = MaxentObjective::new_full(
-        space,
-        &opts.fixed_at_zero,
-        &opts.sign_constraints,
-        &opts.groups,
-        opts.precondition,
-        opts.alpha,
-        var0_ref,
-    )?;
+    let mut obj_final = crate::dispatch::build_scheduled_objective(space, opts, None, var0_ref)?;
     let x_final: Vec<f64> = res
         .lambdas
         .iter()
         .zip(obj_final.scale.iter())
         .map(|(&l, &s)| l * s)
         .collect();
+    let mut coord_mult_fin = vec![1.0_f64; nf];
+    for &j in &obj_final.active_indices {
+        if obj_final.groups[j] < 0 {
+            let bt = obj_final.alpha * obj_final.base_scaled_beta[j];
+            coord_mult_fin[j] =
+                folded_weight_factor(x_final[j], bt, opts.penalty_kind, gamma, tau);
+        }
+    }
+    let mut group_mult_fin = BTreeMap::new();
+    for (&g, members) in &obj_final.group_members {
+        let norm_g = members
+            .iter()
+            .filter(|&&j| obj_final.active[j])
+            .map(|&j| x_final[j] * x_final[j])
+            .sum::<f64>()
+            .sqrt();
+        let wt = obj_final.alpha * obj_final.base_group_weights[&g];
+        group_mult_fin.insert(
+            g,
+            folded_weight_factor(norm_g, wt, opts.penalty_kind, gamma, tau),
+        );
+    }
+    obj_final.apply_penalty_multipliers(&coord_mult_fin, &group_mult_fin);
+    let mut g_fin = vec![0.0_f64; nf];
+    let (smooth_fin, _) = obj_final.evaluate(&x_final, &mut g_fin)?;
+    let mut pg_fin = vec![0.0_f64; nf];
+    obj_final.pseudo_gradient(&x_final, &g_fin, &mut pg_fin);
+    let true_kkt = obj_final.kkt_sup_norm(&pg_fin);
+    let mut g_raw = vec![0.0_f64; nf];
+    for &j in &obj_final.active_indices {
+        g_raw[j] = (g_fin[j] - obj_final.ridge_diag[j] * x_final[j]) * obj_final.scale[j];
+    }
+
     let folded_pen = compute_folded_penalty(&obj_final, &x_final, opts.penalty_kind, gamma, tau);
+    res.unpenalized_loss = smooth_fin - obj_final.ridge_penalty(&x_final);
     res.penalty = folded_pen;
     res.loss = res.unpenalized_loss + folded_pen;
+    res.kkt_residual = true_kkt;
+    res.moment_residual = obj_final.moment_residual_raw(&g_raw);
+    res.converged = res.converged && (true_kkt < opts.gradient_tolerance || (!stopped_by_dm && n_stages < 10));
     res.iterations = total_iters;
     res.n_evals = total_evals;
     res.inner_iterations = total_inner;

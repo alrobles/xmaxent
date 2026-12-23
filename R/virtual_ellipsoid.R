@@ -108,8 +108,12 @@ xmaxent_maxent_to_ellipsoid <- function(space, fit = NULL, project_spd = FALSE, 
   k <- length(nm)
   if (!k) stop("`space` has no continuous environmental variables.", call. = FALSE)
   lam <- .extract_lambdas_arg(fit, inf$num_features)
-  if (!length(lam)) lam <- rep(0, inf$num_features)
+  if (!length(lam)) lam <- space$get_lambdas()
   af <- .extract_affine_basis(inf, nm)
+
+  lqp_idx <- stats::na.omit(c(af$j_L, af$j_Q, as.integer(af$p_idx[upper.tri(af$p_idx)])))
+  other_idx <- setdiff(seq_len(inf$num_features), lqp_idx)
+  non_quadratic_active <- length(other_idx) > 0L && any(abs(lam[other_idx]) > 1e-12)
 
   Om_z <- matrix(0, nrow = k, ncol = k, dimnames = list(nm, nm))
   l_vec <- numeric(k)
@@ -130,26 +134,33 @@ xmaxent_maxent_to_ellipsoid <- function(space, fit = NULL, project_spd = FALSE, 
     }
   }
 
+  Om_z <- 0.5 * (Om_z + t(Om_z))
   D_inv <- diag(1 / af$cs, nrow = k)
   Om_raw <- D_inv %*% Om_z %*% D_inv
   Om_raw <- 0.5 * (Om_raw + t(Om_raw))
   dimnames(Om_raw) <- list(nm, nm)
 
-  eig <- eigen(Om_raw, symmetric = TRUE)
-  is_spd <- all(eig$values > spd_eps)
+  eig_raw <- eigen(Om_raw, symmetric = TRUE)
+  eig_z <- eigen(Om_z, symmetric = TRUE)
+  scale_z <- max(1, max(abs(eig_z$values)))
+  is_spd <- all(eig_z$values > spd_eps * scale_z)
   status <- if (is_spd) "ellipsoid" else if (isTRUE(project_spd)) "projected_spd" else "indefinite_or_boundary"
 
   cov_mat <- matrix(NA_real_, nrow = k, ncol = k, dimnames = list(nm, nm))
   cor_mat <- cov_mat
   sd_vec <- stats::setNames(rep(NA_real_, k), nm)
   mu_hat <- stats::setNames(rep(NA_real_, k), nm)
+  Om_out <- Om_raw
 
   if (is_spd || isTRUE(project_spd)) {
-    Om_use <- if (is_spd) Om_raw else {
-      vals_c <- pmax(eig$values, spd_eps)
-      eig$vectors %*% diag(vals_c, nrow = k) %*% t(eig$vectors)
+    Om_z_use <- if (is_spd) Om_z else {
+      vals_zc <- pmax(eig_z$values, spd_eps * scale_z)
+      eig_z$vectors %*% diag(vals_zc, nrow = k) %*% t(eig_z$vectors)
     }
-    Om_z_use <- diag(af$cs, nrow = k) %*% Om_use %*% diag(af$cs, nrow = k)
+    Om_use <- D_inv %*% Om_z_use %*% D_inv
+    Om_use <- 0.5 * (Om_use + t(Om_use))
+    dimnames(Om_use) <- list(nm, nm)
+    Om_out <- Om_use
     cov_mat <- solve(Om_use)
     cov_mat <- 0.5 * (cov_mat + t(cov_mat))
     dimnames(cov_mat) <- list(nm, nm)
@@ -163,11 +174,13 @@ xmaxent_maxent_to_ellipsoid <- function(space, fit = NULL, project_spd = FALSE, 
     list(
       mu = mu_hat,
       cov = cov_mat,
-      precision = Om_raw,
+      precision = Om_out,
+      raw_precision = Om_raw,
       sd = sd_vec,
       cor = cor_mat,
-      eigenvalues = eig$values,
+      eigenvalues = eig_raw$values,
       is_spd = is_spd,
+      non_quadratic_active = non_quadratic_active,
       status = status,
       scale_env = inf$scale_env
     ),
@@ -225,7 +238,8 @@ xmaxent_ellipsoid_equiv <- function(
   spec <- .resolve_ellipsoid_spec(nm, mu, breadth, cov, cor, precision)
 
   lam_fit <- .extract_lambdas_arg(fit, inf$num_features)
-  saved_lam <- lam_fit
+  orig_lam <- space$get_lambdas()
+  on.exit(space$set_lambdas(orig_lam), add = TRUE)
   space$set_lambdas(lam_fit)
   q_fit <- space$weights()
 
@@ -239,13 +253,19 @@ xmaxent_ellipsoid_equiv <- function(
       space, mu = spec$mu, precision = spec$precision, apply = TRUE
     )
     q_true <- space$weights()
-    space$set_lambdas(saved_lam)
+    space$set_lambdas(lam_fit)
     lam_true <- m_true$lambdas
   } else {
     if (is.null(env)) {
       stop("Provide `env` when `space` lacks exact LQP ellipsoid basis features.", call. = FALSE)
     }
+    if (abs(inf$null_loglik + inf$num_samples * log(max(inf$num_points, 1L))) > 1e-8) {
+      stop("`env` fallback in `xmaxent_ellipsoid_equiv()` does not support non-uniform `bias_weights` or `prior_offsets`.", call. = FALSE)
+    }
     vr <- xmaxent_virtual_response(env, family = "ellipsoid", optimum = spec$mu, precision = spec$precision)
+    if (length(vr$event_mass) != length(q_fit)) {
+      stop("`env` active support length must match `space` num_points.", call. = FALSE)
+    }
     q_true <- vr$event_mass
     lam_true <- numeric(0)
   }

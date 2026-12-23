@@ -191,7 +191,7 @@ pub(crate) fn summarize_env_vecs(env_vecs: &[Vec<f64>]) -> EnvSummaryStats {
 }
 
 pub(crate) fn opt_res_to_list(res: &OptimizerResult) -> savvy::Result<Sexp> {
-    let mut out = OwnedListSexp::new(22, true)?;
+    let mut out = OwnedListSexp::new(24, true)?;
     let _ = out.set_name_and_value(0, "optimizer", OwnedStringSexp::try_from_scalar(&res.optimizer)?);
     let _ = out.set_name_and_value(1, "loss", OwnedRealSexp::try_from_scalar(res.loss)?);
     let _ = out.set_name_and_value(2, "unpenalized_loss", OwnedRealSexp::try_from_scalar(res.unpenalized_loss)?);
@@ -199,26 +199,31 @@ pub(crate) fn opt_res_to_list(res: &OptimizerResult) -> savvy::Result<Sexp> {
     let _ = out.set_name_and_value(4, "entropy", OwnedRealSexp::try_from_scalar(res.entropy)?);
     let _ = out.set_name_and_value(5, "log_normalizer", OwnedRealSexp::try_from_scalar(res.log_normalizer)?);
     let _ = out.set_name_and_value(6, "loglik", OwnedRealSexp::try_from_scalar(res.loglik)?);
-    let _ = out.set_name_and_value(7, "nobs", OwnedIntegerSexp::try_from_scalar(res.nobs as i32)?);
-    let _ = out.set_name_and_value(8, "df", OwnedIntegerSexp::try_from_scalar(res.df as i32)?);
-    let _ = out.set_name_and_value(9, "iterations", OwnedIntegerSexp::try_from_scalar(res.iterations as i32)?);
+    let _ = out.set_name_and_value(7, "nobs", OwnedIntegerSexp::try_from_scalar(to_i32(res.nobs)?)?);
+    let _ = out.set_name_and_value(8, "df", OwnedIntegerSexp::try_from_scalar(to_i32(res.df)?)?);
+    let _ = out.set_name_and_value(9, "iterations", OwnedIntegerSexp::try_from_scalar(to_i32(res.iterations)?)?);
     let _ = out.set_name_and_value(10, "converged", OwnedLogicalSexp::try_from_scalar(res.converged)?);
-    let _ = out.set_name_and_value(11, "n_evals", OwnedIntegerSexp::try_from_scalar(res.n_evals as i32)?);
-    let _ = out.set_name_and_value(12, "inner_iterations", OwnedIntegerSexp::try_from_scalar(res.inner_iterations as i32)?);
-    let _ = out.set_name_and_value(13, "hessian_builds", OwnedIntegerSexp::try_from_scalar(res.hessian_builds as i32)?);
-    let _ = out.set_name_and_value(14, "hessian_reuses", OwnedIntegerSexp::try_from_scalar(res.hessian_reuses as i32)?);
-    let _ = out.set_name_and_value(15, "line_search_trials", OwnedIntegerSexp::try_from_scalar(res.line_search_trials as i32)?);
-    let _ = out.set_name_and_value(16, "max_working_set", OwnedIntegerSexp::try_from_scalar(res.max_working_set as i32)?);
+    let _ = out.set_name_and_value(11, "n_evals", OwnedIntegerSexp::try_from_scalar(to_i32(res.n_evals)?)?);
+    let _ = out.set_name_and_value(12, "inner_iterations", OwnedIntegerSexp::try_from_scalar(to_i32(res.inner_iterations)?)?);
+    let _ = out.set_name_and_value(13, "hessian_builds", OwnedIntegerSexp::try_from_scalar(to_i32(res.hessian_builds)?)?);
+    let _ = out.set_name_and_value(14, "hessian_reuses", OwnedIntegerSexp::try_from_scalar(to_i32(res.hessian_reuses)?)?);
+    let _ = out.set_name_and_value(15, "line_search_trials", OwnedIntegerSexp::try_from_scalar(to_i32(res.line_search_trials)?)?);
+    let _ = out.set_name_and_value(16, "max_working_set", OwnedIntegerSexp::try_from_scalar(to_i32(res.max_working_set)?)?);
     let _ = out.set_name_and_value(17, "hessian_seconds", OwnedRealSexp::try_from_scalar(res.hessian_seconds)?);
     let _ = out.set_name_and_value(18, "subproblem_seconds", OwnedRealSexp::try_from_scalar(res.subproblem_seconds)?);
     let _ = out.set_name_and_value(19, "line_search_seconds", OwnedRealSexp::try_from_scalar(res.line_search_seconds)?);
     let _ = out.set_name_and_value(20, "kkt_residual", OwnedRealSexp::try_from_scalar(res.kkt_residual)?);
-    let _ = out.set_name_and_value(21, "lambdas", OwnedRealSexp::try_from_slice(&res.lambdas)?);
+    let _ = out.set_name_and_value(21, "moment_residual", OwnedRealSexp::try_from_scalar(res.moment_residual)?);
+    let _ = out.set_name_and_value(22, "smoothing_bias_bound", OwnedRealSexp::try_from_scalar(res.smoothing_bias_bound)?);
+    let _ = out.set_name_and_value(23, "lambdas", OwnedRealSexp::try_from_slice(&res.lambdas)?);
     Ok(out.into())
 }
 
 pub(crate) fn refit_to_sexp(rr: &RefitResult) -> savvy::Result<Sexp> {
-    let act_i32: Vec<i32> = rr.active_indices.iter().map(|&j| j as i32).collect();
+    let mut act_i32 = Vec::with_capacity(rr.active_indices.len());
+    for &j in &rr.active_indices {
+        act_i32.push(to_i32(j)?);
+    }
     let k = rr.active_indices.len();
     let se_vec = rr.se.as_deref().unwrap_or(&[]);
     let se_out = if se_vec.is_empty() && k > 0 {
@@ -286,10 +291,10 @@ pub(crate) fn benchmark_to_sexp(rows: &[SolverBenchmarkRow]) -> savvy::Result<Se
     let kkt: Vec<f64> = rows.iter().map(|r| r.kkt_residual).collect();
     let mom: Vec<f64> = rows.iter().map(|r| r.moment_residual).collect();
     let kl: Vec<f64> = rows.iter().map(|r| r.kl_to_ref).collect();
-    let df: Vec<i32> = rows.iter().map(|r| r.df as i32).collect();
+    let df: Vec<i32> = rows.iter().map(|r| to_i32(r.df)).collect::<savvy::Result<_>>()?;
     let jacc: Vec<f64> = rows.iter().map(|r| r.support_jaccard).collect();
-    let iters: Vec<i32> = rows.iter().map(|r| r.iterations as i32).collect();
-    let evals: Vec<i32> = rows.iter().map(|r| r.n_evals as i32).collect();
+    let iters: Vec<i32> = rows.iter().map(|r| to_i32(r.iterations)).collect::<savvy::Result<_>>()?;
+    let evals: Vec<i32> = rows.iter().map(|r| to_i32(r.n_evals)).collect::<savvy::Result<_>>()?;
     let conv: Vec<bool> = rows.iter().map(|r| r.converged).collect();
     let bias: Vec<f64> = rows.iter().map(|r| r.smoothing_bias_bound).collect();
 

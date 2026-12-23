@@ -10,7 +10,10 @@ xmaxent_bilevel_sensitivity(
   beta_multiplier = 1,
   min_deviation = 0.001,
   smoothing_eps = 1e-04,
-  fixed_at_zero = NULL
+  fixed_at_zero = NULL,
+  precondition = TRUE,
+  alpha = 1,
+  reg_schedule = c("uniform", "java")
 )
 }
 \arguments{
@@ -25,6 +28,12 @@ xmaxent_bilevel_sensitivity(
 \item{smoothing_eps}{Smoothing epsilon used in \code{fit}.}
 
 \item{fixed_at_zero}{Optional logical vector pinning features at \code{0} (default \code{NULL}).}
+
+\item{precondition}{Equilibrate feature variance scales internally (default \code{TRUE}).}
+
+\item{alpha}{Elastic-Net mixing parameter in \verb{(0, 1]} (default \code{1.0}).}
+
+\item{reg_schedule}{Regularization schedule: \code{"uniform"} (default) or \code{"java"}.}
 }
 \value{
 Named list with \code{dlambda_dbeta_mult}, \code{smooth_se}, \code{smoothing_eps}.

@@ -55,9 +55,10 @@ xmaxent_niche <- function(space, refit) {
   act_vi <- inf$var_indices[act_idx]
   act_kinds <- inf$feature_kinds[act_idx]
   act_var <- (act_vi == vi0)
+  has_prod <- any(inf$prod_vi1[act_idx] == vi0 | inf$prod_vi2[act_idx] == vi0)
   mle <- refit$lambdas[act_idx]
 
-  if (any(act_var & !(act_kinds %in% c("linear", "quadratic")))) {
+  if (has_prod || any(act_var & !(act_kinds %in% c("linear", "quadratic")))) {
     return(data.frame(
       variable = v, min = a, max = b, linear = NA_real_,
       quadratic = NA_real_, optimum = NA_real_, breadth = NA_real_,
@@ -261,10 +262,12 @@ xmaxent_profile_likelihood.default <- function(
   if (any(inf$sign_constraints[act_idx] != 0L)) {
     stop("Cannot profile sign-constrained active features.", call. = FALSE)
   }
-  act_var <- (inf$var_indices[act_idx] == (vi - 1L))
+  vi0 <- vi - 1L
+  act_var <- (inf$var_indices[act_idx] == vi0)
+  has_prod <- any(inf$prod_vi1[act_idx] == vi0 | inf$prod_vi2[act_idx] == vi0)
   act_kinds <- inf$feature_kinds[act_idx]
-  if (any(act_var & !(act_kinds %in% c("linear", "quadratic")))) {
-    stop("Ecological profiling requires variable to enter only via linear and quadratic features.", call. = FALSE)
+  if (has_prod || any(act_var & !(act_kinds %in% c("linear", "quadratic")))) {
+    stop("Ecological profiling requires variable to enter only via univariate linear and quadratic features (no active product interactions).", call. = FALSE)
   }
   bounds <- c(inf$var_mins[vi], inf$var_maxs[vi])
   j_L <- which(act_var & act_kinds == "linear")

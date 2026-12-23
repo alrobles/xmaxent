@@ -5,6 +5,7 @@
 
 pub mod anderson;
 pub mod benchmark;
+pub mod dispatch;
 pub mod feature_gen;
 pub mod importance;
 pub mod linalg;
@@ -25,9 +26,9 @@ pub use feature_gen::{
     ExtendedFeatureMeta, ExtendedFeatureSpec, GeneratedFeatures, generate_extended_features,
 };
 pub use importance::{PredictiveImportanceRow, compute_predictive_importance};
+pub use dispatch::optimize_featured_space;
 pub use objective::{
     MaxentObjective, OptimizerKind, OptimizerOptions, OptimizerResult, PenaltyKind,
-    optimize_featured_space,
 };
 pub use path::{RegularizationPathResult, compute_beta_max, fit_regularization_path};
 pub use predict::{

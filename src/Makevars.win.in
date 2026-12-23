@@ -13,7 +13,7 @@ LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(subst test,debug,$(subst be
 STATLIB = $(LIBDIR)/libxmaxentrust.a
 PKG_LIBS = -L$(LIBDIR) -lxmaxentrust -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
-CARGO_LINKER = x86_64-w64-mingw32.static.posix-gcc.exe
+CARGO_LINKER = @CARGO_LINKER@
 
 all: $(SHLIB) clean_intermediate
 

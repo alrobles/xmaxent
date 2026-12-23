@@ -76,6 +76,9 @@ xmaxent_refit <- function(space, fit, max_iter = 200L) {
 #' @param min_deviation Minimum sample deviation floor (default `0.001`).
 #' @param smoothing_eps Smoothing epsilon used in `fit`.
 #' @param fixed_at_zero Optional logical vector pinning features at `0` (default `NULL`).
+#' @param precondition Equilibrate feature variance scales internally (default `TRUE`).
+#' @param alpha Elastic-Net mixing parameter in `(0, 1]` (default `1.0`).
+#' @param reg_schedule Regularization schedule: `"uniform"` (default) or `"java"`.
 #' @return Named list with `dlambda_dbeta_mult`, `smooth_se`, `smoothing_eps`.
 #' @export
 #' @examples
@@ -89,7 +92,11 @@ xmaxent_bilevel_sensitivity <- function(
     beta_multiplier = 1.0,
     min_deviation = 0.001,
     smoothing_eps = 1e-4,
-    fixed_at_zero = NULL) {
+    fixed_at_zero = NULL,
+    precondition = TRUE,
+    alpha = 1.0,
+    reg_schedule = c("uniform", "java")) {
+  reg_schedule <- match.arg(reg_schedule)
   lam <- if (is.list(fit) && !is.null(fit$lambdas)) as.double(fit$lambdas) else as.double(fit)
   J <- space$info()$num_features
   faz <- if (is.null(fixed_at_zero)) {
@@ -105,6 +112,9 @@ xmaxent_bilevel_sensitivity <- function(
     .scalar_double(beta_multiplier, "beta_multiplier"),
     .scalar_double(min_deviation, "min_deviation"),
     .scalar_double(smoothing_eps, "smoothing_eps"),
-    faz
+    faz,
+    .scalar_bool(precondition, "precondition"),
+    .scalar_double(alpha, "alpha"),
+    identical(reg_schedule, "java")
   )
 }

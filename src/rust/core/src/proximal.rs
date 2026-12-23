@@ -131,8 +131,8 @@ pub fn minimize_newton(
             inner_total += sweeps;
         }
 
-        let delta_lin = tseng_yun_slope(obj, &x, &d, &g);
-        if delta_lin >= -1e-16 {
+        let mut delta_lin = tseng_yun_slope(obj, &x, &d, &g);
+        if delta_lin >= 0.0 {
             if m > opts.cg_switch_threshold && !obj.has_groups() {
                 let mut diag_h = vec![0.0; m];
                 obj.centered_variance_diag(&ws, &mut diag_h)?;
@@ -151,12 +151,13 @@ pub fn minimize_newton(
                     }
                     d[j] = z_new - x[j];
                 }
-                if tseng_yun_slope(obj, &x, &d, &g) >= -1e-16 {
-                    converged = true;
-                    break;
-                }
-            } else {
-                converged = true;
+                delta_lin = tseng_yun_slope(obj, &x, &d, &g);
+            }
+            if delta_lin >= 0.0 {
+                obj.pseudo_gradient(&x, &g, &mut pg);
+                kkt = obj.kkt_sup_norm(&pg);
+                let tight_tol = opts.gradient_tolerance.max((100.0 * opts.gradient_tolerance).min(1e-8));
+                converged = kkt < tight_tol;
                 break;
             }
         }
@@ -174,9 +175,30 @@ pub fn minimize_newton(
         ls_sec += t2.elapsed().as_secs_f64();
         ls_trials += step_trials;
 
-        if !accepted {
+        let (f_new, smooth_new, pen_new, step_ok) = if accepted {
+            (f_new, smooth_new, pen_new, true)
+        } else {
+            for j in 0..n {
+                x_trial[j] = x[j] + d[j];
+            }
+            obj.project_feasible(&mut x_trial);
+            let (s_try, p_try) = obj.evaluate(&x_trial, &mut g_trial)?;
+            let f_try = s_try + p_try;
+            obj.pseudo_gradient(&x_trial, &g_trial, &mut pg);
+            let kkt_try = obj.kkt_sup_norm(&pg);
+            if f_try <= f + 1e-12 * f.abs().max(1.0) && kkt_try < 0.5 * kkt {
+                (f_try, s_try, p_try, true)
+            } else {
+                (f, smooth, pen, false)
+            }
+        };
+
+        if !step_ok {
             let _ = obj.evaluate(&x, &mut g)?;
-            converged = false;
+            obj.pseudo_gradient(&x, &g, &mut pg);
+            kkt = obj.kkt_sup_norm(&pg);
+            let tight_tol = opts.gradient_tolerance.max((100.0 * opts.gradient_tolerance).min(1e-8));
+            converged = kkt < tight_tol;
             break;
         }
 
@@ -194,7 +216,8 @@ pub fn minimize_newton(
             converged = true;
             break;
         }
-        if (f_prev - f) < opts.convergence * 1e-3 && kkt < 100.0 * opts.gradient_tolerance {
+        let sec_tol = opts.gradient_tolerance.max((100.0 * opts.gradient_tolerance).min(1e-7));
+        if (f_prev - f).abs() < opts.convergence * 1e-3 && kkt < sec_tol {
             converged = true;
             break;
         }

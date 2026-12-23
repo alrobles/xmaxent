@@ -226,6 +226,8 @@ fn emit_continuous_type(
                             offset: vt.offset,
                             scale: vt.scale,
                             threshold: thr,
+                            zmin: vmin,
+                            zmax: vmax,
                         },
                     });
                 }
@@ -254,6 +256,8 @@ fn emit_continuous_type(
                             min_knot: knot,
                             max_knot: vmax,
                             reverse: false,
+                            zmin: vmin,
+                            zmax: vmax,
                         },
                     });
 
@@ -275,6 +279,8 @@ fn emit_continuous_type(
                             min_knot: vmin,
                             max_knot: knot,
                             reverse: true,
+                            zmin: vmin,
+                            zmax: vmax,
                         },
                     });
                 }

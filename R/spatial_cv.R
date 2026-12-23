@@ -14,7 +14,9 @@
     dlon <- outer(lon_a, lon_b[start:end], "-")
     dlat <- outer(lat_a, lat_b[start:end], "-")
     a <- sin(0.5 * dlat)^2 + (cos_a %o% cos_b[start:end]) * sin(0.5 * dlon)^2
-    d_mat <- 2 * r_earth * asin(pmin(1, sqrt(pmax(0, a))))
+    a_clamped <- pmin(pmax(a, 0), 1)
+    dim(a_clamped) <- dim(a)
+    d_mat <- 2 * r_earth * asin(sqrt(a_clamped))
     best <- pmin(best, apply(d_mat, 1L, min))
   }
   best
@@ -56,8 +58,8 @@
 .wilcoxon_auc <- function(scores_occ, scores_all) {
   if (length(scores_occ) == 0L || length(scores_all) == 0L) return(NA_real_)
   r <- rank(c(scores_occ, scores_all), ties.method = "average")
-  n1 <- length(scores_occ)
-  n0 <- length(scores_all)
+  n1 <- as.double(length(scores_occ))
+  n0 <- as.double(length(scores_all))
   (sum(r[seq_len(n1)]) - n1 * (n1 + 1) / 2) / (n1 * n0)
 }
 
@@ -176,7 +178,11 @@ xmaxent_spatial_cv <- function(
   fs_nms <- names(feature_sets)
   if (is.null(fs_nms)) {
     fs_nms <- paste0("fs_", seq_along(feature_sets))
+  } else {
+    empty_nm <- !nzchar(fs_nms)
+    if (any(empty_nm)) fs_nms[empty_nm] <- paste0("fs_", which(empty_nm))
   }
+  names(feature_sets) <- fs_nms
   grid <- expand.grid(
     feature_set = fs_nms,
     beta = as.numeric(betas),
@@ -328,7 +334,13 @@ xmaxent_transfer_distance <- function(
     stop("`coords` must be a finite n_pts x 2 matrix.", call. = FALSE)
   }
   fs_nms <- names(feature_sets)
-  if (is.null(fs_nms)) fs_nms <- paste0("fs_", seq_along(feature_sets))
+  if (is.null(fs_nms)) {
+    fs_nms <- paste0("fs_", seq_along(feature_sets))
+  } else {
+    empty_nm <- !nzchar(fs_nms)
+    if (any(empty_nm)) fs_nms[empty_nm] <- paste0("fs_", which(empty_nm))
+  }
+  names(feature_sets) <- fs_nms
   grid <- expand.grid(feature_set = fs_nms, beta = as.numeric(betas), stringsAsFactors = FALSE)
   if (nrow(grid) > 1L && length(ids) < 3L) {
     stop("Need at least 3 blocks for nested hyperparameter tuning.", call. = FALSE)

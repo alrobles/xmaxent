@@ -1,3 +1,37 @@
+# xmaxentrust 0.3.1
+
+* **Numerical & Solver Invariants**:
+  * Fixed Elastic-Net `ridge_diag` scaling under `precondition = TRUE` so
+    `alpha < 1` optimizes the identical statistical objective regardless of
+    preconditioning.
+  * Fixed `apply_base_multipliers` group weights on mixed-class `reg_schedule = "java"`
+    groups to be permutation-invariant and match `xmaxent_beta_max()`.
+  * Updated `kkt_sup_norm` and Strong-Rule screening `verify_kkt_and_expand`
+    to certify exact Euclidean group dual norms, and preserved `reg_schedule = "java"`
+    plus true folded-objective KKT certification across all `MCP`/`SCAD` LLA stages.
+  * Fixed `minimize_pseudo_huber` buffer resize when sign constraints drop
+    coordinates below `cg_switch_threshold`, `solve_vine_cd` subproblem
+    diagonal, `proximal`/`lkj_vine`/`owlqn` early-exit KKT certification, and
+    out-of-sample clamping for `threshold` and `hinge` features.
+  * Upgraded `xmaxent_bilevel_sensitivity()` to honor `precondition`, `alpha`,
+    and `reg_schedule`.
+* **FFI, Classic MaxEnt, Ellipsoid & Diagnostics**:
+  * Default `xmaxent_fit()` optimizer is now `"newton"` (compatible with
+    default `scale_env = "zscore"`), and `"sequential"` now rejects
+    sign-constrained/monotone spaces cleanly.
+  * Preserved pre-existing `space` lambdas in `xmaxent_evaluate()`,
+    `xmaxent_ellipsoid_equiv()`, and `relaxed_refit()` error paths; fixed
+    `xmaxent_evaluate()` `gain` computation on held-out `newdata` and
+    biased/offset training spaces.
+  * Added exact `.lambdas` quadratic/product basis conversion when `vmin != 0`,
+    scale-free SPD checks and consistent projected `precision` in
+    `xmaxent_maxent_to_ellipsoid()`, SPD input checks in virtual species specs,
+    active product-interaction guards in `xmaxent_niche()` /
+    `xmaxent_profile_likelihood()`, and Haversine/non-syntactic fixes in
+    `xmaxent_spatial_cv()` / `xmaxent_response_curve()`.
+  * Disabled default `rayon` feature on `maxentrust` for CRAN thread hygiene and
+    made `tools/vendor.R` deterministic against `Cargo.lock` by default.
+
 # xmaxentrust 0.3.0
 
 * **Classic MaxEnt Superset (`classic.R`)**:

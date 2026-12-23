@@ -6,7 +6,8 @@
 \usage{
 xmaxent_fit(
   space,
-  optimizer = xmaxent_available_optimizers(),
+  optimizer = c("newton", "lkj_vine", "fista_bb", "owlqn", "tmpn_orthant",
+    "pseudo_huber", "irls_ridge", "hadamard", "sequential"),
   penalty = c("lasso", "group", "mcp", "scad", "group_mcp", "group_scad"),
   groups = NULL,
   max_iter = 500L,
@@ -27,7 +28,7 @@ xmaxent_fit(
   fixed_at_zero = NULL,
   alpha = 1,
   gamma = NULL,
-  lla_steps = 3L,
+  lla_steps = 12L,
   nonconvex_tau = 0.02,
   anderson_memory = 5L,
   reg_schedule = c("uniform", "java")

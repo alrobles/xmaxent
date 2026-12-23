@@ -144,6 +144,9 @@ xmaxent_virtual_env <- function(
       stop("`precision` must be a symmetric k x k matrix.", call. = FALSE)
     }
     if (!is.null(colnames(Om))) Om <- Om[nm, nm, drop = FALSE]
+    tryCatch(chol(Om), error = function(e) {
+      stop("`precision` must be symmetric positive-definite.", call. = FALSE)
+    })
     Sig <- solve(Om)
     R <- stats::cov2cor(Sig)
   } else if (!is.null(cov)) {
@@ -152,6 +155,9 @@ xmaxent_virtual_env <- function(
       stop("`cov` must be a symmetric k x k matrix.", call. = FALSE)
     }
     if (!is.null(colnames(Sig))) Sig <- Sig[nm, nm, drop = FALSE]
+    tryCatch(chol(Sig), error = function(e) {
+      stop("`cov` must be symmetric positive-definite.", call. = FALSE)
+    })
     Om <- solve(Sig)
     R <- stats::cov2cor(Sig)
   } else {
@@ -159,8 +165,13 @@ xmaxent_virtual_env <- function(
     if (any(w <= 0)) stop("`breadth` must be strictly positive.", call. = FALSE)
     R <- if (is.null(cor)) diag(k) else {
       Rm <- as.matrix(cor)
-      if (!all(dim(Rm) == c(k, k))) stop("`cor` must be a k x k matrix.", call. = FALSE)
+      if (!all(dim(Rm) == c(k, k)) || max(abs(Rm - t(Rm))) > 1e-8 || max(abs(diag(Rm) - 1)) > 1e-8) {
+        stop("`cor` must be a symmetric k x k correlation matrix with unit diagonal.", call. = FALSE)
+      }
       if (!is.null(colnames(Rm))) Rm <- Rm[nm, nm, drop = FALSE]
+      tryCatch(chol(Rm), error = function(e) {
+        stop("`cor` must be symmetric positive-definite.", call. = FALSE)
+      })
       Rm
     }
     Sig <- diag(w, nrow = k) %*% R %*% diag(w, nrow = k)
