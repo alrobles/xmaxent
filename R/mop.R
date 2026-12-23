@@ -306,7 +306,8 @@ xmaxent_extrapolation <- function(
   }
   mess_sc <- xmaxent_mess(space, cols, fit = fit, weights = "model")
   pred_cl <- xmaxent_predict(space, cols, fit = fit, type = type, prevalence = prevalence, clamp = TRUE)
-  pred_un <- xmaxent_predict(space, cols, fit = fit, type = type, prevalence = prevalence, clamp = FALSE)
+  u_un <- xmaxent_uncertainty(space, cols, fit = fit, type = type, prevalence = prevalence, clamp = FALSE)
+  pred_un <- u_un$fit
   delta <- pred_cl - pred_un
 
   lvls <- c("safe", "borderline_clamped", "outlier_island", "diffuse_edge", "extrapolated_unsafe")
@@ -334,6 +335,11 @@ xmaxent_extrapolation <- function(
     pred_clamped = pred_cl,
     pred_unclamped = pred_un,
     clamp_delta = delta,
+    se_pred = u_un$se,
+    ci_lower = u_un$lower,
+    ci_upper = u_un$upper,
+    ci_width = u_un$ci_width,
+    leverage = u_un$leverage,
     aoa = aoa_sc$aoa,
     di = aoa_sc$di,
     lpd = aoa_sc$lpd,

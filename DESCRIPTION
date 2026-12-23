@@ -1,7 +1,7 @@
 Package: xmaxent
 Type: Package
 Title: Extended Maximum Entropy Species Distribution Modeling
-Version: 0.5.0
+Version: 0.6.0
 Authors@R: c(
     person(given = "Angel Luis", family = "Robles Fernandez",
            role = c("aut", "cre", "cph"),
@@ -34,7 +34,6 @@ Suggests:
     knitr,
     rmarkdown,
     terra,
-    terrio,
     testthat (>= 3.0.0)
 SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
 Encoding: UTF-8

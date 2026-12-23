@@ -37,6 +37,16 @@ if (identical(Sys.getenv("XMAXENT_VENDOR_SIBLINGS"), "1")) {
     file.copy(file.path(local_lkj, "src"), dst_lkj, recursive = TRUE)
     writeLines('{"files":{},"package":null}', file.path(dst_lkj, ".cargo-checksum.json"), useBytes = TRUE)
   }
+
+  local_xaoa <- normalizePath("../xaoa/src/rust/core", mustWork = FALSE)
+  if (dir.exists(local_xaoa)) {
+    dst_xaoa <- file.path(vendor_dir, "xaoa-core")
+    unlink(dst_xaoa, recursive = TRUE)
+    dir.create(dst_xaoa, recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(local_xaoa, "Cargo.toml"), file.path(dst_xaoa, "Cargo.toml"), overwrite = TRUE)
+    file.copy(file.path(local_xaoa, "src"), dst_xaoa, recursive = TRUE)
+    writeLines('{"files":{},"package":null}', file.path(dst_xaoa, ".cargo-checksum.json"), useBytes = TRUE)
+  }
 }
 
 crates <- sort(list.dirs(vendor_dir, full.names = TRUE, recursive = FALSE))

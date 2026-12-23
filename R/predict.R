@@ -75,8 +75,13 @@
 #' @param clamp Logical; if `TRUE` (default), clamps covariates to training
 #'   bounds before feature evaluation. When `FALSE`, linear, quadratic, product,
 #'   hinge, and natural-spline features extrapolate continuously beyond training bounds.
-#' @return Numeric vector of length `nrow(newdata)` (`NA_real_` on non-finite
-#'   rows or outside AOA when `mask_aoa = TRUE`).
+#' @param se.fit Logical; if `TRUE`, returns a `data.frame` with `fit`, `se`,
+#'   `se_lp`, `lower`, `upper`, `ci_width`, and `leverage` via [xmaxent_uncertainty()].
+#' @param interval Interval type: `"none"` (default) or `"confidence"`.
+#' @param level Confidence level strictly in `(0, 1)` when `se.fit = TRUE` or
+#'   `interval = "confidence"` (default `0.95`).
+#' @return Numeric vector of length `nrow(newdata)` when `se.fit = FALSE` and
+#'   `interval = "none"`, or a `data.frame` with uncertainty columns otherwise.
 #' @export
 #' @examples
 #' env <- list(bio1 = seq(0, 1, length.out = 30))
@@ -92,14 +97,41 @@ xmaxent_predict <- function(
     prevalence = 0.5,
     aoa = NULL,
     mask_aoa = FALSE,
-    clamp = TRUE) {
+    clamp = TRUE,
+    se.fit = FALSE,
+    interval = c("none", "confidence"),
+    level = 0.95) {
   type <- match.arg(type)
+  interval <- match.arg(interval)
   if (!is.numeric(prevalence) || length(prevalence) != 1L || !is.finite(prevalence) ||
       prevalence <= 0 || prevalence >= 1) {
     stop("`prevalence` must be a single number strictly in (0, 1).", call. = FALSE)
   }
   inf <- space$info()
   cols <- .normalize_newdata(newdata, inf$env_names, attr(space, "factor_levels", exact = TRUE))
+  if (isTRUE(se.fit) || interval == "confidence") {
+    u <- xmaxent_uncertainty(
+      space, cols, fit = fit, type = type, level = level,
+      prevalence = prevalence, clamp = isTRUE(clamp)
+    )
+    df <- data.frame(
+      fit = u$fit,
+      se = u$se,
+      se_lp = u$se_lp,
+      lower = u$lower,
+      upper = u$upper,
+      ci_width = u$ci_width,
+      leverage = u$leverage,
+      stringsAsFactors = FALSE
+    )
+    if (isTRUE(mask_aoa)) {
+      aoa_sc <- if (inherits(aoa, "xmaxent_aoa")) stats::predict(aoa, cols) else xmaxent_aoa(space, cols, fit = fit)
+      bad <- is.na(aoa_sc$aoa) | !aoa_sc$aoa
+      df[bad, c("fit", "se", "se_lp", "lower", "upper", "ci_width")] <- NA_real_
+      attr(df, "aoa") <- aoa_sc
+    }
+    return(df)
+  }
   lam <- .extract_lambdas_arg(fit, inf$num_features)
   eta <- space$predict_link_mode(cols, lam, isTRUE(clamp))
   out <- if (type == "link") {

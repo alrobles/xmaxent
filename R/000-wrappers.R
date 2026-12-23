@@ -162,6 +162,12 @@ class(`XMaxentMop`) <- c("xmaxent::XMaxentMop__bundle", "savvy_xmaxent__sealed")
   }
 }
 
+`XMaxentSpace_build_uncertainty` <- function(self) {
+  function(`lambdas`, `ridge`) {
+    .savvy_wrap_XMaxentUncertainty(.Call(savvy_XMaxentSpace_build_uncertainty__impl, `self`, `lambdas`, `ridge`))
+  }
+}
+
 `XMaxentSpace_calibration_stats` <- function(self) {
   function(`lambdas`) {
     .Call(savvy_XMaxentSpace_calibration_stats__impl, `self`, `lambdas`)
@@ -292,6 +298,7 @@ class(`XMaxentMop`) <- c("xmaxent::XMaxentMop__bundle", "savvy_xmaxent__sealed")
   e$`bilevel_sensitivity` <- `XMaxentSpace_bilevel_sensitivity`(ptr)
   e$`build_aoa` <- `XMaxentSpace_build_aoa`(ptr)
   e$`build_mop` <- `XMaxentSpace_build_mop`(ptr)
+  e$`build_uncertainty` <- `XMaxentSpace_build_uncertainty`(ptr)
   e$`calibration_stats` <- `XMaxentSpace_calibration_stats`(ptr)
   e$`fit_path` <- `XMaxentSpace_fit_path`(ptr)
   e$`get_lambdas` <- `XMaxentSpace_get_lambdas`(ptr)
@@ -333,5 +340,44 @@ class(`XMaxentSpace`) <- c("xmaxent::XMaxentSpace__bundle", "savvy_xmaxent__seal
 #' @export
 `print.xmaxent::XMaxentSpace__bundle` <- function(x, ...) {
   cat('xmaxent::XMaxentSpace\n')
+}
+
+### wrapper functions for XMaxentUncertainty
+
+`XMaxentUncertainty_info` <- function(self) {
+  function() {
+    .Call(savvy_XMaxentUncertainty_info__impl, `self`)
+  }
+}
+
+`XMaxentUncertainty_score` <- function(self) {
+  function(`newdata`, `clamp`) {
+    .Call(savvy_XMaxentUncertainty_score__impl, `self`, `newdata`, `clamp`)
+  }
+}
+
+`.savvy_wrap_XMaxentUncertainty` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`info` <- `XMaxentUncertainty_info`(ptr)
+  e$`score` <- `XMaxentUncertainty_score`(ptr)
+
+  class(e) <- c("xmaxent::XMaxentUncertainty", "XMaxentUncertainty", "savvy_xmaxent__sealed")
+  e
+}
+
+
+
+`XMaxentUncertainty` <- new.env(parent = emptyenv())
+
+### associated functions for XMaxentUncertainty
+
+
+
+class(`XMaxentUncertainty`) <- c("xmaxent::XMaxentUncertainty__bundle", "savvy_xmaxent__sealed")
+
+#' @export
+`print.xmaxent::XMaxentUncertainty__bundle` <- function(x, ...) {
+  cat('xmaxent::XMaxentUncertainty\n')
 }
 

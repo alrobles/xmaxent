@@ -1,6 +1,6 @@
 [package]
 name = "xmaxent-core"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Pure-Rust extended Maxent optimizers, splines, group-lasso, and likelihood diagnostics"
@@ -12,3 +12,4 @@ crate-type = ["lib"]
 [dependencies]
 maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust", default-features = false }
 lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }
+xaoa-core = { git = "https://github.com/alrobles/xaoa", package = "xaoa-core" }

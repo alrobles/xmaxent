@@ -6,9 +6,7 @@
     if (requireNamespace("terra", quietly = TRUE)) {
       return(terra::rast(x))
     }
-    if (length(x) == 1L && requireNamespace("terrio", quietly = TRUE)) {
-      stop("`terra` is required for `SpatRaster` streaming; install `terra`.", call. = FALSE)
-    }
+    stop("`terra` is required for `SpatRaster` streaming; install `terra`.", call. = FALSE)
   }
   stop("`x` must be a `terra::SpatRaster` or path(s) to raster files.", call. = FALSE)
 }
@@ -120,7 +118,7 @@ xmaxent_space_rast <- function(
 #' @param type Prediction scale when `output = "prediction"`: `"cloglog"`, `"link"`, `"raw"`, `"logistic"`.
 #' @param output Layer to compute: `"prediction"` (default), `"mess"`, `"clamp"`,
 #'   `"clamp_delta"`, `"aoa"`, `"di"`, `"lpd"`, `"nt1"`, `"nt2"`, `"regime"`,
-#'   `"mop_di"`, or `"mop_aoa"`.
+#'   `"mop_di"`, `"mop_aoa"`, `"se"`, `"ci_width"`, or `"leverage"`.
 #' @param filename Optional output raster filename (default `""` for in-memory `SpatRaster`).
 #' @param overwrite Logical; overwrite existing `filename` (default `TRUE`).
 #' @param chunk_rows Number of raster rows per streaming chunk (default `256L`).
@@ -147,7 +145,7 @@ xmaxent_predict_rast <- function(
     x,
     fit = NULL,
     type = c("cloglog", "link", "raw", "logistic"),
-    output = c("prediction", "mess", "clamp", "clamp_delta", "aoa", "di", "lpd", "nt1", "nt2", "regime", "mop_di", "mop_aoa"),
+    output = c("prediction", "mess", "clamp", "clamp_delta", "aoa", "di", "lpd", "nt1", "nt2", "regime", "mop_di", "mop_aoa", "se", "ci_width", "leverage"),
     filename = "",
     overwrite = TRUE,
     chunk_rows = 256L,
@@ -186,6 +184,11 @@ xmaxent_predict_rast <- function(
   } else {
     NULL
   }
+  u_cal <- if (output %in% c("se", "ci_width", "leverage")) {
+    xmaxent_uncertainty(space, newdata = NULL, fit = fit, type = type, clamp = clamp)
+  } else {
+    NULL
+  }
 
   nr <- terra::nrow(r_sub)
   terra::readStart(r_sub)
@@ -210,6 +213,9 @@ xmaxent_predict_rast <- function(
     } else if (output %in% c("mop_di", "mop_aoa")) {
       sc_m <- stats::predict(mop_cal, mat)
       if (output == "mop_aoa") as.double(sc_m$mop_aoa) else as.double(sc_m$mop_di)
+    } else if (output %in% c("se", "ci_width", "leverage")) {
+      sc_u <- stats::predict(u_cal, mat)
+      as.double(sc_u[[output]])
     } else {
       sc <- stats::predict(aoa_cal, mat)
       if (output == "aoa") as.double(sc$aoa) else if (output == "regime") as.double(sc$regime_code) else as.double(sc[[output]])

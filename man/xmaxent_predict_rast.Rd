@@ -10,7 +10,7 @@ xmaxent_predict_rast(
   fit = NULL,
   type = c("cloglog", "link", "raw", "logistic"),
   output = c("prediction", "mess", "clamp", "clamp_delta", "aoa", "di", "lpd", "nt1",
-    "nt2", "regime", "mop_di", "mop_aoa"),
+    "nt2", "regime", "mop_di", "mop_aoa", "se", "ci_width", "leverage"),
   filename = "",
   overwrite = TRUE,
   chunk_rows = 256L,
@@ -31,7 +31,7 @@ xmaxent_predict_rast(
 
 \item{output}{Layer to compute: \code{"prediction"} (default), \code{"mess"}, \code{"clamp"},
 \code{"clamp_delta"}, \code{"aoa"}, \code{"di"}, \code{"lpd"}, \code{"nt1"}, \code{"nt2"}, \code{"regime"},
-\code{"mop_di"}, or \code{"mop_aoa"}.}
+\code{"mop_di"}, \code{"mop_aoa"}, \code{"se"}, \code{"ci_width"}, or \code{"leverage"}.}
 
 \item{filename}{Optional output raster filename (default \code{""} for in-memory \code{SpatRaster}).}
 

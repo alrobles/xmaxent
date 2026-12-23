@@ -57,11 +57,11 @@ fi
 if [ -f "src/rust/vendor.tar.xz" ]; then
   VENDORING="yes"
   OFFLINE_OPTION="--offline"
-  PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"rust/vendor/maxentrust\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"rust/vendor/lkj-core\"'"
-elif [ "${XMAXENT_USE_LOCAL_SIBLINGS:-0}" = "1" ] && [ -d "../maxentrust/src/rust/core" ] && [ -d "../lkj/src/rust/core" ]; then
+  PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"rust/vendor/maxentrust\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"rust/vendor/lkj-core\"' --config 'patch.\"https://github.com/alrobles/xaoa\".xaoa-core.path=\"rust/vendor/xaoa-core\"'"
+elif [ "${XMAXENT_USE_LOCAL_SIBLINGS:-0}" = "1" ] && [ -d "../maxentrust/src/rust/core" ] && [ -d "../lkj/src/rust/core" ] && [ -d "../xaoa/src/rust/core" ]; then
   VENDORING="no"
   OFFLINE_OPTION=""
-  PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"../../maxentrust/src/rust/core\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"../../lkj/src/rust/core\"'"
+  PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"../../maxentrust/src/rust/core\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"../../lkj/src/rust/core\"' --config 'patch.\"https://github.com/alrobles/xaoa\".xaoa-core.path=\"../../xaoa/src/rust/core\"'"
 else
   VENDORING="no"
   OFFLINE_OPTION=""

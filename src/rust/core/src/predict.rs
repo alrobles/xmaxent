@@ -660,101 +660,10 @@ pub fn compute_experiment_key(
     format!("{h:016x}")
 }
 
-/// Output of Multivariate Environmental Similarity Surface (MESS) and clamping magnitude.
-#[derive(Debug, Clone)]
-pub struct MessResult {
-    pub mess: Vec<f64>,
-    pub mod_var: Vec<i32>,
-    pub clamp_mag: Vec<f64>,
-}
-
-/// Compute exact Elith, Kearney & Phillips (2010) MESS, 1-based MoD variable index,
-/// and total clamping magnitude in `O(M * K * log N)` using pre-sorted training references.
-pub fn compute_mess_and_clamp(
-    sorted_refs: &[Vec<f64>],
-    env_cols: &[Vec<f64>],
-) -> Result<MessResult, String> {
-    let k_vars = sorted_refs.len();
-    if env_cols.len() != k_vars {
-        return Err(format!(
-            "newdata has {} variables, expected {k_vars}",
-            env_cols.len()
-        ));
-    }
-    let m_rows = env_cols.first().map_or(0, Vec::len);
-    for (ci, col) in env_cols.iter().enumerate() {
-        if col.len() != m_rows {
-            return Err(format!(
-                "newdata column {ci} has length {}, expected {m_rows}",
-                col.len()
-            ));
-        }
-    }
-    let mut mess = vec![0.0_f64; m_rows];
-    let mut mod_var = vec![i32::MIN; m_rows];
-    let mut clamp_mag = vec![0.0_f64; m_rows];
-    if m_rows == 0 || k_vars == 0 {
-        return Ok(MessResult { mess, mod_var, clamp_mag });
-    }
-
-    for i in 0..m_rows {
-        let mut all_fin = true;
-        for col in env_cols {
-            if !col[i].is_finite() {
-                all_fin = false;
-                break;
-            }
-        }
-        if !all_fin {
-            mess[i] = f64::NAN;
-            clamp_mag[i] = f64::NAN;
-            continue;
-        }
-        let mut min_sim = f64::INFINITY;
-        let mut best_k = 1_i32;
-        let mut clamp_sum = 0.0_f64;
-
-        for (k, s) in sorted_refs.iter().enumerate() {
-            let x = env_cols[k][i];
-            let n = s.len();
-            let min_k = s[0];
-            let max_k = s[n - 1];
-            let range_k = max_k - min_k;
-
-            if x < min_k {
-                clamp_sum += min_k - x;
-            } else if x > max_k {
-                clamp_sum += x - max_k;
-            }
-
-            let sim_k = if range_k <= 0.0 {
-                if (x - min_k).abs() <= 1e-12 { 100.0 } else { -100.0 }
-            } else if x <= min_k {
-                (x - min_k) / range_k * 100.0
-            } else if x >= max_k {
-                (max_k - x) / range_k * 100.0
-            } else {
-                let cnt = s.partition_point(|&v| v < x);
-                let f_pct = (cnt as f64) / (n as f64) * 100.0;
-                if f_pct <= 50.0 { 2.0 * f_pct } else { 2.0 * (100.0 - f_pct) }
-            };
-
-            if sim_k < min_sim {
-                min_sim = sim_k;
-                best_k = (k + 1) as i32;
-            }
-        }
-        mess[i] = min_sim;
-        mod_var[i] = best_k;
-        clamp_mag[i] = clamp_sum;
-    }
-
-    Ok(MessResult { mess, mod_var, clamp_mag })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use xaoa_core::compute_mess_and_clamp;
 
     #[test]
     fn experiment_key_and_mess_behave_accurately() {

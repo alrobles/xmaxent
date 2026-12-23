@@ -5,16 +5,16 @@ use savvy::{
 };
 use xmaxent_core::{
     EnvScaleMode, ExtendedFeatureMeta, ExtendedFeatureSpec, OptimizerKind, OptimizerOptions,
-    PenaltyKind, benchmark_all_solvers, bilevel_beta_sensitivity, compute_beta_max,
-    compute_experiment_key, compute_mess_and_clamp, compute_model_var_weights,
-    fit_regularization_path, generate_extended_features, generate_lkj_correlation,
-    optimize_featured_space, predict_env_link, predict_env_link_mode, relaxed_refit,
+    PenaltyKind, benchmark_all_solvers, compute_beta_max, compute_experiment_key,
+    compute_mess_and_clamp, compute_model_var_weights, fit_regularization_path,
+    generate_extended_features, generate_lkj_correlation, optimize_featured_space,
+    predict_env_link, predict_env_link_mode, relaxed_refit,
 };
 
 use crate::helpers::{
     benchmark_to_sexp, list_to_env_vecs, list_to_env_vecs_allow_na, logical_to_bools,
-    opt_res_to_list, path_to_sexp, refit_to_sexp, space_info_to_sexp, space_predictive_importance,
-    summarize_env_vecs, to_i32, to_savvy_err,
+    opt_res_to_list, path_to_sexp, refit_to_sexp, space_bilevel_sensitivity, space_info_to_sexp,
+    space_predictive_importance, summarize_env_vecs, to_i32, to_savvy_err,
 };
 
 #[savvy]
@@ -537,43 +537,17 @@ impl XMaxentSpace {
         alpha: f64,
         java_schedule: bool,
     ) -> savvy::Result<Sexp> {
-        let sc: Vec<i8> = self.meta.iter().map(|m| m.sign_constraint).collect();
-        let fixed: Vec<bool> = if fixed_at_zero.is_empty() {
-            Vec::new()
-        } else {
-            let mut out = Vec::with_capacity(fixed_at_zero.len());
-            for &v in fixed_at_zero.as_slice_raw() {
-                if v == i32::MIN {
-                    return Err(to_savvy_err("fixed_at_zero must not contain NA"));
-                }
-                out.push(v != 0);
-            }
-            out
-        };
-        let fkinds = self.java_feature_kinds(java_schedule);
-        let saved_lam = self.space.lambdas_slice().to_vec();
-        let sens_res = bilevel_beta_sensitivity(
-            &mut self.space,
-            lambdas.as_slice(),
+        space_bilevel_sensitivity(
+            self,
+            lambdas,
             beta_multiplier,
             min_deviation,
             smoothing_eps,
-            &fixed,
-            &sc,
+            fixed_at_zero,
             precondition,
             alpha,
             java_schedule,
-            &fkinds,
-        );
-        let _ = self.space.set_lambdas(&saved_lam);
-        let _ = self.space.set_linear_predictor();
-        let _ = self.space.set_density();
-        let sens = sens_res.map_err(to_savvy_err)?;
-        let mut out = OwnedListSexp::new(3, true)?;
-        let _ = out.set_name_and_value(0, "dlambda_dbeta_mult", OwnedRealSexp::try_from_slice(&sens.dlambda_dbeta_mult)?);
-        let _ = out.set_name_and_value(1, "smooth_se", OwnedRealSexp::try_from_slice(&sens.smooth_se)?);
-        let _ = out.set_name_and_value(2, "smoothing_eps", OwnedRealSexp::try_from_scalar(sens.smoothing_eps)?);
-        Ok(out.into())
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -741,10 +715,18 @@ impl XMaxentSpace {
     pub fn score_self_mop(&self, mop: &crate::mop_ffi::XMaxentMop) -> savvy::Result<Sexp> {
         crate::mop_ffi::score_space_mop(self, mop)
     }
+
+    pub fn build_uncertainty(
+        &mut self,
+        lambdas: RealSexp,
+        ridge: f64,
+    ) -> savvy::Result<crate::uncertainty_ffi::XMaxentUncertainty> {
+        crate::uncertainty_ffi::build_space_uncertainty(self, lambdas, ridge)
+    }
 }
 
 impl XMaxentSpace {
-    fn java_feature_kinds(&self, java_schedule: bool) -> Vec<String> {
+    pub(crate) fn java_feature_kinds(&self, java_schedule: bool) -> Vec<String> {
         if !java_schedule {
             return Vec::new();
         }

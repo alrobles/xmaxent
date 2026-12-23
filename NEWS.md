@@ -1,3 +1,19 @@
+# xmaxent 0.6.0
+
+* **Analytical Feature-Space Epistemic Uncertainty (`uncertainty.rs`, `R/uncertainty.R`)**:
+  * Added native pure-Rust `xmaxent_uncertainty()` and `predict.xmaxent_uncertainty()`
+    computing pointwise standard errors (`se`, `se_lp`), monotone link-transformed
+    confidence intervals (`lower`, `upper`, `ci_width`), and feature-space leverage
+    from the active-set Fisher information and exact entropy Jacobian
+    `dH/dlambda = -Cov_q(phi, ln q)`.
+  * Integrated `se.fit = TRUE` and `interval = "confidence"` into `xmaxent_predict()`,
+    epistemic uncertainty columns (`se_pred`, `ci_lower`, `ci_upper`, `ci_width`,
+    `leverage`) into `xmaxent_extrapolation()`, and `"se"`, `"ci_width"`, `"leverage"`
+    streaming raster layers into `xmaxent_predict_rast()`.
+  * Extracted generic spatial transferability diagnostics (`AOA`, `xMOP`, `xMESS`,
+    and `spatial_folds`) into the standalone `xaoa` (`xaoa-core`) crate/package,
+    and removed the non-CRAN `terrio` `Suggests` entry.
+
 # xmaxent 0.5.0
 
 * **Surpassing `MESS` and `MOP` (`mop.rs`, `R/mop.R`, `R/predict.R`, `R/diagnostics.R`, `R/raster.R`)**:

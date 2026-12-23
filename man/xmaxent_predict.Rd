@@ -12,7 +12,10 @@ xmaxent_predict(
   prevalence = 0.5,
   aoa = NULL,
   mask_aoa = FALSE,
-  clamp = TRUE
+  clamp = TRUE,
+  se.fit = FALSE,
+  interval = c("none", "confidence"),
+  level = 0.95
 )
 }
 \arguments{
@@ -36,10 +39,18 @@ Applicability (\code{!aoa}) to \code{NA_real_} (default \code{FALSE}).}
 \item{clamp}{Logical; if \code{TRUE} (default), clamps covariates to training
 bounds before feature evaluation. When \code{FALSE}, linear, quadratic, product,
 hinge, and natural-spline features extrapolate continuously beyond training bounds.}
+
+\item{se.fit}{Logical; if \code{TRUE}, returns a \code{data.frame} with \code{fit}, \code{se},
+\code{se_lp}, \code{lower}, \code{upper}, \code{ci_width}, and \code{leverage} via \code{\link[=xmaxent_uncertainty]{xmaxent_uncertainty()}}.}
+
+\item{interval}{Interval type: \code{"none"} (default) or \code{"confidence"}.}
+
+\item{level}{Confidence level strictly in \verb{(0, 1)} when \code{se.fit = TRUE} or
+\code{interval = "confidence"} (default \code{0.95}).}
 }
 \value{
-Numeric vector of length \code{nrow(newdata)} (\code{NA_real_} on non-finite
-rows or outside AOA when \code{mask_aoa = TRUE}).
+Numeric vector of length \code{nrow(newdata)} when \code{se.fit = FALSE} and
+\code{interval = "none"}, or a \code{data.frame} with uncertainty columns otherwise.
 }
 \description{
 Evaluates the trained feature transformations (with standard \verb{[0, 1]} clamping

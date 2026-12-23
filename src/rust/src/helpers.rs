@@ -444,3 +444,54 @@ pub(crate) fn space_predictive_importance(
     .map_err(to_savvy_err)?;
     importance_to_sexp(&rows)
 }
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn space_bilevel_sensitivity(
+    sp: &mut crate::ffi::XMaxentSpace,
+    lambdas: savvy::RealSexp,
+    beta_multiplier: f64,
+    min_deviation: f64,
+    smoothing_eps: f64,
+    fixed_at_zero: savvy::LogicalSexp,
+    precondition: bool,
+    alpha: f64,
+    java_schedule: bool,
+) -> savvy::Result<Sexp> {
+    let sc: Vec<i8> = sp.meta.iter().map(|m| m.sign_constraint).collect();
+    let fixed: Vec<bool> = if fixed_at_zero.is_empty() {
+        Vec::new()
+    } else {
+        let mut out = Vec::with_capacity(fixed_at_zero.len());
+        for &v in fixed_at_zero.as_slice_raw() {
+            if v == i32::MIN {
+                return Err(to_savvy_err("fixed_at_zero must not contain NA"));
+            }
+            out.push(v != 0);
+        }
+        out
+    };
+    let fkinds = sp.java_feature_kinds(java_schedule);
+    let saved_lam = sp.space.lambdas_slice().to_vec();
+    let sens_res = xmaxent_core::bilevel_beta_sensitivity(
+        &mut sp.space,
+        lambdas.as_slice(),
+        beta_multiplier,
+        min_deviation,
+        smoothing_eps,
+        &fixed,
+        &sc,
+        precondition,
+        alpha,
+        java_schedule,
+        &fkinds,
+    );
+    let _ = sp.space.set_lambdas(&saved_lam);
+    let _ = sp.space.set_linear_predictor();
+    let _ = sp.space.set_density();
+    let sens = sens_res.map_err(to_savvy_err)?;
+    let mut out = OwnedListSexp::new(3, true)?;
+    let _ = out.set_name_and_value(0, "dlambda_dbeta_mult", OwnedRealSexp::try_from_slice(&sens.dlambda_dbeta_mult)?);
+    let _ = out.set_name_and_value(1, "smooth_se", OwnedRealSexp::try_from_slice(&sens.smooth_se)?);
+    let _ = out.set_name_and_value(2, "smoothing_eps", OwnedRealSexp::try_from_scalar(sens.smoothing_eps)?);
+    Ok(out.into())
+}

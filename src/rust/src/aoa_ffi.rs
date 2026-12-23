@@ -112,7 +112,7 @@ pub(crate) fn build_space_aoa(
         nt2_prob,
         seed: seed_u64,
     };
-    let model = AoaModel::calibrate(
+    let model = xmaxent_core::calibrate_maxent_aoa(
         &sp.meta,
         &sp.train_env,
         sp.space.sample_indices(),

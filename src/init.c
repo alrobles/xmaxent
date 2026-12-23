@@ -99,6 +99,11 @@ SEXP savvy_XMaxentSpace_build_mop__impl(SEXP self__, SEXP c_arg__prop, SEXP c_ar
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentSpace_build_uncertainty__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__ridge) {
+    SEXP res = savvy_XMaxentSpace_build_uncertainty__ffi(self__, c_arg__lambdas, c_arg__ridge);
+    return handle_result(res);
+}
+
 SEXP savvy_XMaxentSpace_calibration_stats__impl(SEXP self__, SEXP c_arg__lambdas) {
     SEXP res = savvy_XMaxentSpace_calibration_stats__ffi(self__, c_arg__lambdas);
     return handle_result(res);
@@ -204,6 +209,16 @@ SEXP savvy_XMaxentSpace_write_lambdas__impl(SEXP self__, SEXP c_arg__path, SEXP 
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentUncertainty_info__impl(SEXP self__) {
+    SEXP res = savvy_XMaxentUncertainty_info__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentUncertainty_score__impl(SEXP self__, SEXP c_arg__newdata, SEXP c_arg__clamp) {
+    SEXP res = savvy_XMaxentUncertainty_score__ffi(self__, c_arg__newdata, c_arg__clamp);
+    return handle_result(res);
+}
+
 
 static const R_CallMethodDef CallEntries[] = {
     {"savvy_ffi_evaluate_predictions__impl", (DL_FUNC) &savvy_ffi_evaluate_predictions__impl, 5},
@@ -218,6 +233,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_XMaxentSpace_bilevel_sensitivity__impl", (DL_FUNC) &savvy_XMaxentSpace_bilevel_sensitivity__impl, 9},
     {"savvy_XMaxentSpace_build_aoa__impl", (DL_FUNC) &savvy_XMaxentSpace_build_aoa__impl, 16},
     {"savvy_XMaxentSpace_build_mop__impl", (DL_FUNC) &savvy_XMaxentSpace_build_mop__impl, 15},
+    {"savvy_XMaxentSpace_build_uncertainty__impl", (DL_FUNC) &savvy_XMaxentSpace_build_uncertainty__impl, 3},
     {"savvy_XMaxentSpace_calibration_stats__impl", (DL_FUNC) &savvy_XMaxentSpace_calibration_stats__impl, 2},
     {"savvy_XMaxentSpace_fit_path__impl", (DL_FUNC) &savvy_XMaxentSpace_fit_path__impl, 28},
     {"savvy_XMaxentSpace_from_env__impl", (DL_FUNC) &savvy_XMaxentSpace_from_env__impl, 14},
@@ -239,6 +255,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_XMaxentSpace_set_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_set_lambdas__impl, 2},
     {"savvy_XMaxentSpace_weights__impl", (DL_FUNC) &savvy_XMaxentSpace_weights__impl, 1},
     {"savvy_XMaxentSpace_write_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_write_lambdas__impl, 3},
+    {"savvy_XMaxentUncertainty_info__impl", (DL_FUNC) &savvy_XMaxentUncertainty_info__impl, 1},
+    {"savvy_XMaxentUncertainty_score__impl", (DL_FUNC) &savvy_XMaxentUncertainty_score__impl, 3},
     {NULL, NULL, 0}
 };
 

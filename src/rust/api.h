@@ -16,6 +16,7 @@ SEXP savvy_XMaxentSpace_beta_max__ffi(SEXP self__, SEXP c_arg__min_deviation, SE
 SEXP savvy_XMaxentSpace_bilevel_sensitivity__ffi(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__fixed_at_zero, SEXP c_arg__precondition, SEXP c_arg__alpha, SEXP c_arg__java_schedule);
 SEXP savvy_XMaxentSpace_build_aoa__ffi(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__weights_mode, SEXP c_arg__custom_weights, SEXP c_arg__folds, SEXP c_arg__coords_lon, SEXP c_arg__coords_lat, SEXP c_arg__lonlat, SEXP c_arg__buffer, SEXP c_arg__k_folds, SEXP c_arg__reference, SEXP c_arg__threshold_method, SEXP c_arg__threshold_prob, SEXP c_arg__nt2_prob, SEXP c_arg__max_ref, SEXP c_arg__seed);
 SEXP savvy_XMaxentSpace_build_mop__ffi(SEXP self__, SEXP c_arg__prop, SEXP c_arg__metric, SEXP c_arg__shrinkage, SEXP c_arg__weights, SEXP c_arg__folds, SEXP c_arg__coords_lon, SEXP c_arg__coords_lat, SEXP c_arg__lonlat, SEXP c_arg__k_folds, SEXP c_arg__reference, SEXP c_arg__threshold_method, SEXP c_arg__threshold_prob, SEXP c_arg__max_ref, SEXP c_arg__seed);
+SEXP savvy_XMaxentSpace_build_uncertainty__ffi(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__ridge);
 SEXP savvy_XMaxentSpace_calibration_stats__ffi(SEXP self__, SEXP c_arg__lambdas);
 SEXP savvy_XMaxentSpace_fit_path__ffi(SEXP self__, SEXP c_arg__betas, SEXP c_arg__optimizer, SEXP c_arg__penalty_kind, SEXP c_arg__relaxed, SEXP c_arg__strong_rule, SEXP c_arg__max_iter, SEXP c_arg__convergence, SEXP c_arg__min_deviation, SEXP c_arg__lbfgs_memory, SEXP c_arg__gradient_tolerance, SEXP c_arg__newton_working_set, SEXP c_arg__hessian_refresh, SEXP c_arg__cg_switch_threshold, SEXP c_arg__smoothing_eps, SEXP c_arg__homotopy, SEXP c_arg__polish_cd, SEXP c_arg__precondition, SEXP c_arg__vine_rank, SEXP c_arg__lkj_eta, SEXP c_arg__fixed_at_zero, SEXP c_arg__groups, SEXP c_arg__alpha, SEXP c_arg__nonconvex_gamma, SEXP c_arg__lla_steps, SEXP c_arg__nonconvex_tau, SEXP c_arg__anderson_memory, SEXP c_arg__java_schedule);
 SEXP savvy_XMaxentSpace_from_env__ffi(SEXP c_arg__vars, SEXP c_arg__sample_indices, SEXP c_arg__types, SEXP c_arg__n_hinges, SEXP c_arg__n_thresholds, SEXP c_arg__n_splines, SEXP c_arg__spline_degree, SEXP c_arg__bias_weights, SEXP c_arg__prior_offsets, SEXP c_arg__scale_env, SEXP c_arg__smooth_width, SEXP c_arg__categorical, SEXP c_arg__monotone, SEXP c_arg__ispline_sign);
@@ -37,3 +38,7 @@ SEXP savvy_XMaxentSpace_score_self_mop__ffi(SEXP self__, SEXP c_arg__mop);
 SEXP savvy_XMaxentSpace_set_lambdas__ffi(SEXP self__, SEXP c_arg__lambdas);
 SEXP savvy_XMaxentSpace_weights__ffi(SEXP self__);
 SEXP savvy_XMaxentSpace_write_lambdas__ffi(SEXP self__, SEXP c_arg__path, SEXP c_arg__lambdas);
+
+// methods and associated functions for XMaxentUncertainty
+SEXP savvy_XMaxentUncertainty_info__ffi(SEXP self__);
+SEXP savvy_XMaxentUncertainty_score__ffi(SEXP self__, SEXP c_arg__newdata, SEXP c_arg__clamp);
