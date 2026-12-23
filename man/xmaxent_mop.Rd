@@ -77,10 +77,11 @@ An S3 object of class \code{"xmaxent_mop"}.
 }
 \description{
 Calibrates and scores an extended Mobility-Oriented Parity diagnostic that
-generalizes Owens et al. (2013) and Cobos et al. (2024) with LKJ-shrunk
-Mahalanobis whitening, model-informed variable weighting, \eqn{O(N)} partial
-selection, and Spatial-CV calibrated Dissimilarity Index (\code{mop_di}) / AOA
-(\code{mop_aoa}) thresholds.
+extends Owens et al. (2013) with LKJ-shrunk Mahalanobis whitening,
+model-informed variable weighting, \eqn{O(N)} partial selection, univariate
+range diagnostics (Elith et al., 2010; Mesgaran et al., 2014), and
+Spatial-CV calibrated Dissimilarity Index (\code{mop_di}) / AOA (\code{mop_aoa})
+thresholds (Meyer & Pebesma, 2021).
 }
 \examples{
 set.seed(1)

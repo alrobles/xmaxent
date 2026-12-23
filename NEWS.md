@@ -12,8 +12,9 @@
     with LKJ shrinkage), `"mahalanobis"`, `"weighted"`, and `"euclidean"` metrics,
     $O(N_{\text{ref}})$ partial selection via `select_nth_unstable_by`,
     projection-extent-invariant `mop_di`, Spatial-CV calibrated `mop_aoa`,
-    Owens (2013) `mop_rescaled`/`mop_simple`, and Cobos (2024) `n_vars_out`,
-    `vars_low`, and `vars_high`.
+    Owens et al. (2013) `mop_rescaled`/`mop_simple`, and univariate out-of-range
+    counts and directions (`n_vars_out`, `vars_low`, `vars_high`; Elith et al.,
+    2010; Mesgaran et al., 2014).
   * Added unified `xmaxent_extrapolation()` synthesizing `AOA` 1-NN, `xMOP` $p\%$-cloud,
     `xMESS`, `NT1`/`NT2`, `LPD`, and clamping divergence into `risk_class`
     (`"safe"`, `"borderline_clamped"`, `"outlier_island"`, `"diffuse_edge"`,

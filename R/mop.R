@@ -55,10 +55,11 @@
 #' Extended Mobility-Oriented Parity (`xMOP`)
 #'
 #' Calibrates and scores an extended Mobility-Oriented Parity diagnostic that
-#' generalizes Owens et al. (2013) and Cobos et al. (2024) with LKJ-shrunk
-#' Mahalanobis whitening, model-informed variable weighting, \eqn{O(N)} partial
-#' selection, and Spatial-CV calibrated Dissimilarity Index (`mop_di`) / AOA
-#' (`mop_aoa`) thresholds.
+#' extends Owens et al. (2013) with LKJ-shrunk Mahalanobis whitening,
+#' model-informed variable weighting, \eqn{O(N)} partial selection, univariate
+#' range diagnostics (Elith et al., 2010; Mesgaran et al., 2014), and
+#' Spatial-CV calibrated Dissimilarity Index (`mop_di`) / AOA (`mop_aoa`)
+#' thresholds (Meyer & Pebesma, 2021).
 #'
 #' @param space An `XMaxentSpace` object.
 #' @param newdata Optional `data.frame`, numeric `matrix`, or named `list` of
