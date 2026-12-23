@@ -11,7 +11,8 @@ xmaxent_predict(
   type = c("link", "raw", "cloglog", "logistic"),
   prevalence = 0.5,
   aoa = NULL,
-  mask_aoa = FALSE
+  mask_aoa = FALSE,
+  clamp = TRUE
 )
 }
 \arguments{
@@ -31,6 +32,10 @@ uses the lambdas currently stored on \code{space}.}
 
 \item{mask_aoa}{Logical; if \code{TRUE}, sets predictions outside the Area of
 Applicability (\code{!aoa}) to \code{NA_real_} (default \code{FALSE}).}
+
+\item{clamp}{Logical; if \code{TRUE} (default), clamps covariates to training
+bounds before feature evaluation. When \code{FALSE}, linear, quadratic, product,
+hinge, and natural-spline features extrapolate continuously beyond training bounds.}
 }
 \value{
 Numeric vector of length \code{nrow(newdata)} (\code{NA_real_} on non-finite

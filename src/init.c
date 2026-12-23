@@ -64,6 +64,16 @@ SEXP savvy_XMaxentAoa_score__impl(SEXP self__, SEXP c_arg__newdata) {
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentMop_info__impl(SEXP self__) {
+    SEXP res = savvy_XMaxentMop_info__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentMop_score__impl(SEXP self__, SEXP c_arg__newdata) {
+    SEXP res = savvy_XMaxentMop_score__ffi(self__, c_arg__newdata);
+    return handle_result(res);
+}
+
 SEXP savvy_XMaxentSpace_benchmark_solvers__impl(SEXP self__, SEXP c_arg__optimizers, SEXP c_arg__penalty_kind, SEXP c_arg__groups, SEXP c_arg__max_iter, SEXP c_arg__convergence, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__gradient_tolerance, SEXP c_arg__smoothing_eps, SEXP c_arg__homotopy, SEXP c_arg__polish_cd, SEXP c_arg__precondition, SEXP c_arg__vine_rank, SEXP c_arg__lkj_eta, SEXP c_arg__alpha, SEXP c_arg__nonconvex_gamma, SEXP c_arg__lla_steps, SEXP c_arg__nonconvex_tau, SEXP c_arg__anderson_memory, SEXP c_arg__java_schedule) {
     SEXP res = savvy_XMaxentSpace_benchmark_solvers__ffi(self__, c_arg__optimizers, c_arg__penalty_kind, c_arg__groups, c_arg__max_iter, c_arg__convergence, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__gradient_tolerance, c_arg__smoothing_eps, c_arg__homotopy, c_arg__polish_cd, c_arg__precondition, c_arg__vine_rank, c_arg__lkj_eta, c_arg__alpha, c_arg__nonconvex_gamma, c_arg__lla_steps, c_arg__nonconvex_tau, c_arg__anderson_memory, c_arg__java_schedule);
     return handle_result(res);
@@ -81,6 +91,11 @@ SEXP savvy_XMaxentSpace_bilevel_sensitivity__impl(SEXP self__, SEXP c_arg__lambd
 
 SEXP savvy_XMaxentSpace_build_aoa__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__weights_mode, SEXP c_arg__custom_weights, SEXP c_arg__folds, SEXP c_arg__coords_lon, SEXP c_arg__coords_lat, SEXP c_arg__lonlat, SEXP c_arg__buffer, SEXP c_arg__k_folds, SEXP c_arg__reference, SEXP c_arg__threshold_method, SEXP c_arg__threshold_prob, SEXP c_arg__nt2_prob, SEXP c_arg__max_ref, SEXP c_arg__seed) {
     SEXP res = savvy_XMaxentSpace_build_aoa__ffi(self__, c_arg__lambdas, c_arg__weights_mode, c_arg__custom_weights, c_arg__folds, c_arg__coords_lon, c_arg__coords_lat, c_arg__lonlat, c_arg__buffer, c_arg__k_folds, c_arg__reference, c_arg__threshold_method, c_arg__threshold_prob, c_arg__nt2_prob, c_arg__max_ref, c_arg__seed);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentSpace_build_mop__impl(SEXP self__, SEXP c_arg__prop, SEXP c_arg__metric, SEXP c_arg__shrinkage, SEXP c_arg__weights, SEXP c_arg__folds, SEXP c_arg__coords_lon, SEXP c_arg__coords_lat, SEXP c_arg__lonlat, SEXP c_arg__k_folds, SEXP c_arg__reference, SEXP c_arg__threshold_method, SEXP c_arg__threshold_prob, SEXP c_arg__max_ref, SEXP c_arg__seed) {
+    SEXP res = savvy_XMaxentSpace_build_mop__ffi(self__, c_arg__prop, c_arg__metric, c_arg__shrinkage, c_arg__weights, c_arg__folds, c_arg__coords_lon, c_arg__coords_lat, c_arg__lonlat, c_arg__k_folds, c_arg__reference, c_arg__threshold_method, c_arg__threshold_prob, c_arg__max_ref, c_arg__seed);
     return handle_result(res);
 }
 
@@ -119,6 +134,16 @@ SEXP savvy_XMaxentSpace_mess__impl(SEXP self__, SEXP c_arg__newdata) {
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentSpace_mess_weighted__impl(SEXP self__, SEXP c_arg__newdata, SEXP c_arg__weights) {
+    SEXP res = savvy_XMaxentSpace_mess_weighted__ffi(self__, c_arg__newdata, c_arg__weights);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentSpace_model_var_weights__impl(SEXP self__, SEXP c_arg__lambdas) {
+    SEXP res = savvy_XMaxentSpace_model_var_weights__ffi(self__, c_arg__lambdas);
+    return handle_result(res);
+}
+
 SEXP savvy_XMaxentSpace_optimize__impl(SEXP self__, SEXP c_arg__optimizer, SEXP c_arg__penalty_kind, SEXP c_arg__max_iter, SEXP c_arg__convergence, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__lbfgs_memory, SEXP c_arg__gradient_tolerance, SEXP c_arg__newton_working_set, SEXP c_arg__hessian_refresh, SEXP c_arg__cg_switch_threshold, SEXP c_arg__smoothing_eps, SEXP c_arg__homotopy, SEXP c_arg__polish_cd, SEXP c_arg__precondition, SEXP c_arg__vine_rank, SEXP c_arg__lkj_eta, SEXP c_arg__fixed_at_zero, SEXP c_arg__groups, SEXP c_arg__alpha, SEXP c_arg__nonconvex_gamma, SEXP c_arg__lla_steps, SEXP c_arg__nonconvex_tau, SEXP c_arg__anderson_memory, SEXP c_arg__java_schedule) {
     SEXP res = savvy_XMaxentSpace_optimize__ffi(self__, c_arg__optimizer, c_arg__penalty_kind, c_arg__max_iter, c_arg__convergence, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__lbfgs_memory, c_arg__gradient_tolerance, c_arg__newton_working_set, c_arg__hessian_refresh, c_arg__cg_switch_threshold, c_arg__smoothing_eps, c_arg__homotopy, c_arg__polish_cd, c_arg__precondition, c_arg__vine_rank, c_arg__lkj_eta, c_arg__fixed_at_zero, c_arg__groups, c_arg__alpha, c_arg__nonconvex_gamma, c_arg__lla_steps, c_arg__nonconvex_tau, c_arg__anderson_memory, c_arg__java_schedule);
     return handle_result(res);
@@ -126,6 +151,11 @@ SEXP savvy_XMaxentSpace_optimize__impl(SEXP self__, SEXP c_arg__optimizer, SEXP 
 
 SEXP savvy_XMaxentSpace_predict_link__impl(SEXP self__, SEXP c_arg__newdata, SEXP c_arg__lambdas) {
     SEXP res = savvy_XMaxentSpace_predict_link__ffi(self__, c_arg__newdata, c_arg__lambdas);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentSpace_predict_link_mode__impl(SEXP self__, SEXP c_arg__newdata, SEXP c_arg__lambdas, SEXP c_arg__clamp) {
+    SEXP res = savvy_XMaxentSpace_predict_link_mode__ffi(self__, c_arg__newdata, c_arg__lambdas, c_arg__clamp);
     return handle_result(res);
 }
 
@@ -154,6 +184,11 @@ SEXP savvy_XMaxentSpace_score_self_aoa__impl(SEXP self__, SEXP c_arg__aoa) {
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentSpace_score_self_mop__impl(SEXP self__, SEXP c_arg__mop) {
+    SEXP res = savvy_XMaxentSpace_score_self_mop__ffi(self__, c_arg__mop);
+    return handle_result(res);
+}
+
 SEXP savvy_XMaxentSpace_set_lambdas__impl(SEXP self__, SEXP c_arg__lambdas) {
     SEXP res = savvy_XMaxentSpace_set_lambdas__ffi(self__, c_arg__lambdas);
     return handle_result(res);
@@ -176,10 +211,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_xmaxent_lkj_cor_ffi__impl", (DL_FUNC) &savvy_xmaxent_lkj_cor_ffi__impl, 4},
     {"savvy_XMaxentAoa_info__impl", (DL_FUNC) &savvy_XMaxentAoa_info__impl, 1},
     {"savvy_XMaxentAoa_score__impl", (DL_FUNC) &savvy_XMaxentAoa_score__impl, 2},
+    {"savvy_XMaxentMop_info__impl", (DL_FUNC) &savvy_XMaxentMop_info__impl, 1},
+    {"savvy_XMaxentMop_score__impl", (DL_FUNC) &savvy_XMaxentMop_score__impl, 2},
     {"savvy_XMaxentSpace_benchmark_solvers__impl", (DL_FUNC) &savvy_XMaxentSpace_benchmark_solvers__impl, 21},
     {"savvy_XMaxentSpace_beta_max__impl", (DL_FUNC) &savvy_XMaxentSpace_beta_max__impl, 6},
     {"savvy_XMaxentSpace_bilevel_sensitivity__impl", (DL_FUNC) &savvy_XMaxentSpace_bilevel_sensitivity__impl, 9},
     {"savvy_XMaxentSpace_build_aoa__impl", (DL_FUNC) &savvy_XMaxentSpace_build_aoa__impl, 16},
+    {"savvy_XMaxentSpace_build_mop__impl", (DL_FUNC) &savvy_XMaxentSpace_build_mop__impl, 15},
     {"savvy_XMaxentSpace_calibration_stats__impl", (DL_FUNC) &savvy_XMaxentSpace_calibration_stats__impl, 2},
     {"savvy_XMaxentSpace_fit_path__impl", (DL_FUNC) &savvy_XMaxentSpace_fit_path__impl, 28},
     {"savvy_XMaxentSpace_from_env__impl", (DL_FUNC) &savvy_XMaxentSpace_from_env__impl, 14},
@@ -187,13 +225,17 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_XMaxentSpace_info__impl", (DL_FUNC) &savvy_XMaxentSpace_info__impl, 1},
     {"savvy_XMaxentSpace_loglik__impl", (DL_FUNC) &savvy_XMaxentSpace_loglik__impl, 1},
     {"savvy_XMaxentSpace_mess__impl", (DL_FUNC) &savvy_XMaxentSpace_mess__impl, 2},
+    {"savvy_XMaxentSpace_mess_weighted__impl", (DL_FUNC) &savvy_XMaxentSpace_mess_weighted__impl, 3},
+    {"savvy_XMaxentSpace_model_var_weights__impl", (DL_FUNC) &savvy_XMaxentSpace_model_var_weights__impl, 2},
     {"savvy_XMaxentSpace_optimize__impl", (DL_FUNC) &savvy_XMaxentSpace_optimize__impl, 26},
     {"savvy_XMaxentSpace_predict_link__impl", (DL_FUNC) &savvy_XMaxentSpace_predict_link__impl, 3},
+    {"savvy_XMaxentSpace_predict_link_mode__impl", (DL_FUNC) &savvy_XMaxentSpace_predict_link_mode__impl, 4},
     {"savvy_XMaxentSpace_predictive_importance__impl", (DL_FUNC) &savvy_XMaxentSpace_predictive_importance__impl, 7},
     {"savvy_XMaxentSpace_profile_data__impl", (DL_FUNC) &savvy_XMaxentSpace_profile_data__impl, 2},
     {"savvy_XMaxentSpace_read_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_read_lambdas__impl, 2},
     {"savvy_XMaxentSpace_relaxed_refit__impl", (DL_FUNC) &savvy_XMaxentSpace_relaxed_refit__impl, 3},
     {"savvy_XMaxentSpace_score_self_aoa__impl", (DL_FUNC) &savvy_XMaxentSpace_score_self_aoa__impl, 2},
+    {"savvy_XMaxentSpace_score_self_mop__impl", (DL_FUNC) &savvy_XMaxentSpace_score_self_mop__impl, 2},
     {"savvy_XMaxentSpace_set_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_set_lambdas__impl, 2},
     {"savvy_XMaxentSpace_weights__impl", (DL_FUNC) &savvy_XMaxentSpace_weights__impl, 1},
     {"savvy_XMaxentSpace_write_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_write_lambdas__impl, 3},

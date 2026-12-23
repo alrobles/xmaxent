@@ -335,3 +335,112 @@ pub(crate) fn path_to_sexp(res: &RegularizationPathResult) -> savvy::Result<Sexp
     let _ = out.set_name_and_value(3, "refits", refits_list);
     Ok(out.into())
 }
+
+pub(crate) fn space_info_to_sexp(sp: &crate::ffi::XMaxentSpace) -> savvy::Result<Sexp> {
+    let mut out = OwnedListSexp::new(25, true)?;
+    let _ = out.set_name_and_value(0, "num_points", OwnedIntegerSexp::try_from_scalar(to_i32(sp.space.num_points())?)?);
+    let _ = out.set_name_and_value(1, "num_samples", OwnedIntegerSexp::try_from_scalar(to_i32(sp.space.num_samples())?)?);
+    let _ = out.set_name_and_value(2, "num_features", OwnedIntegerSexp::try_from_scalar(to_i32(sp.space.num_features())?)?);
+    let names: Vec<&str> = sp.meta.iter().map(|m| m.name.as_str()).collect();
+    let kinds: Vec<&str> = sp.meta.iter().map(|m| m.kind.as_str()).collect();
+    let sc: Vec<i32> = sp.meta.iter().map(|m| m.sign_constraint as i32).collect();
+    let rg: Vec<bool> = sp.meta.iter().map(|m| m.requires_group).collect();
+    let vi: Vec<i32> = sp.meta.iter().map(|m| m.var_index.map(|v| v as i32).unwrap_or(-1)).collect();
+    let _ = out.set_name_and_value(3, "feature_names", OwnedStringSexp::try_from_iter(names)?);
+    let _ = out.set_name_and_value(4, "feature_kinds", OwnedStringSexp::try_from_iter(kinds)?);
+    let _ = out.set_name_and_value(5, "sign_constraints", OwnedIntegerSexp::try_from_slice(&sc)?);
+    let _ = out.set_name_and_value(6, "requires_group", OwnedLogicalSexp::try_from_slice(&rg)?);
+    let _ = out.set_name_and_value(7, "var_indices", OwnedIntegerSexp::try_from_slice(&vi)?);
+    let enames: Vec<&str> = sp.env_names.iter().map(String::as_str).collect();
+    let _ = out.set_name_and_value(8, "env_names", OwnedStringSexp::try_from_iter(enames)?);
+    let _ = out.set_name_and_value(9, "scale_env", OwnedStringSexp::try_from_scalar(sp.scale_env.as_str())?);
+    let _ = out.set_name_and_value(10, "experiment_key", OwnedStringSexp::try_from_scalar(&sp.experiment_key)?);
+    let _ = out.set_name_and_value(11, "null_loglik", OwnedRealSexp::try_from_scalar(sp.null_loglik)?);
+    let _ = out.set_name_and_value(12, "var_mins", OwnedRealSexp::try_from_slice(&sp.var_mins)?);
+    let _ = out.set_name_and_value(13, "var_maxs", OwnedRealSexp::try_from_slice(&sp.var_maxs)?);
+    let _ = out.set_name_and_value(14, "var_means", OwnedRealSexp::try_from_slice(&sp.var_means)?);
+    let _ = out.set_name_and_value(15, "var_medians", OwnedRealSexp::try_from_slice(&sp.var_medians)?);
+    let _ = out.set_name_and_value(16, "var_modes", OwnedRealSexp::try_from_slice(&sp.var_modes)?);
+    let _ = out.set_name_and_value(17, "is_categorical", OwnedLogicalSexp::try_from_slice(&sp.is_categorical)?);
+    let mono_i32: Vec<i32> = sp.monotone_dirs.iter().map(|&v| v as i32).collect();
+    let _ = out.set_name_and_value(18, "monotone", OwnedIntegerSexp::try_from_slice(&mono_i32)?);
+    let mut c0 = Vec::with_capacity(sp.meta.len());
+    let mut cs = Vec::with_capacity(sp.meta.len());
+    let mut qscale = Vec::with_capacity(sp.meta.len());
+    for m in &sp.meta {
+        if let Some((a0, asc, qs)) = m.eval.quadratic_affine_params() {
+            c0.push(a0);
+            cs.push(asc);
+            qscale.push(qs);
+        } else {
+            c0.push(f64::NAN);
+            cs.push(f64::NAN);
+            qscale.push(f64::NAN);
+        }
+    }
+    let _ = out.set_name_and_value(19, "affine_c0", OwnedRealSexp::try_from_slice(&c0)?);
+    let _ = out.set_name_and_value(20, "affine_cs", OwnedRealSexp::try_from_slice(&cs)?);
+    let _ = out.set_name_and_value(21, "affine_qscale", OwnedRealSexp::try_from_slice(&qscale)?);
+    let nf = sp.meta.len();
+    let mut prod_vi1 = vec![-1_i32; nf];
+    let mut prod_vi2 = vec![-1_i32; nf];
+    let mut pscale = vec![f64::NAN; nf];
+    for (j, m) in sp.meta.iter().enumerate() {
+        if let Some((v1, v2, ps)) = m.eval.product_affine_params() {
+            prod_vi1[j] = v1 as i32;
+            prod_vi2[j] = v2 as i32;
+            pscale[j] = ps;
+        }
+    }
+    let _ = out.set_name_and_value(22, "prod_vi1", OwnedIntegerSexp::try_from_slice(&prod_vi1)?);
+    let _ = out.set_name_and_value(23, "prod_vi2", OwnedIntegerSexp::try_from_slice(&prod_vi2)?);
+    let _ = out.set_name_and_value(24, "affine_pscale", OwnedRealSexp::try_from_slice(&pscale)?);
+    Ok(out.into())
+}
+
+pub(crate) fn space_predictive_importance(
+    sp: &crate::ffi::XMaxentSpace,
+    env_data: savvy::ListSexp,
+    sample_indices: savvy::IntegerSexp,
+    lambdas: savvy::RealSexp,
+    bias_weights: savvy::RealSexp,
+    n_perm: i32,
+    seed: i32,
+) -> savvy::Result<Sexp> {
+    let (env_cols, _) = list_to_env_vecs(env_data)?;
+    let n_pts = env_cols.first().map_or(0, Vec::len);
+    let mut occ = Vec::with_capacity(sample_indices.len());
+    for &v in sample_indices.as_slice() {
+        let idx = usize::try_from(v)
+            .map_err(|_| to_savvy_err("sample_indices must be non-negative"))?;
+        if idx >= n_pts {
+            return Err(to_savvy_err("sample_indices element out of bounds"));
+        }
+        occ.push(idx);
+    }
+    let lam_slice = if lambdas.is_empty() {
+        sp.space.lambdas_slice()
+    } else {
+        lambdas.as_slice()
+    };
+    let bw_opt = if bias_weights.is_empty() {
+        None
+    } else {
+        Some(bias_weights.as_slice())
+    };
+    let evals: Vec<_> = sp.meta.iter().map(|m| m.eval.clone()).collect();
+    let seed_u64 = u64::try_from(seed)
+        .map_err(|_| to_savvy_err("seed must be a non-negative integer"))?;
+    let rows = xmaxentrust_core::compute_predictive_importance(
+        &evals,
+        &sp.env_names,
+        &env_cols,
+        &occ,
+        lam_slice,
+        bw_opt,
+        n_perm.max(1) as usize,
+        seed_u64,
+    )
+    .map_err(to_savvy_err)?;
+    importance_to_sexp(&rows)
+}

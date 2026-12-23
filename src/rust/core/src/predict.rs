@@ -5,8 +5,21 @@ use std::sync::Arc;
 use crate::splines::{BSplineBasis, ISplineBasis, NSplineBasis};
 
 #[inline]
-fn clamp_unit(v: f64) -> f64 {
-    v.clamp(0.0, 1.0)
+fn maybe_clamp_unit(v: f64, clamp: bool) -> f64 {
+    if clamp {
+        v.clamp(0.0, 1.0)
+    } else {
+        v
+    }
+}
+
+#[inline]
+fn maybe_clamp(v: f64, lo: f64, hi: f64, clamp: bool) -> f64 {
+    if clamp {
+        v.clamp(lo, hi)
+    } else {
+        v
+    }
 }
 
 #[inline]
@@ -283,6 +296,18 @@ impl ExtendedFeatureEval {
         lp: &mut [f64],
         scratch: &mut Vec<f64>,
     ) {
+        self.accumulate_into_mode(newdata, lam, valid, true, lp, scratch);
+    }
+
+    pub(crate) fn accumulate_into_mode(
+        &self,
+        newdata: &[Vec<f64>],
+        lam: f64,
+        valid: &[bool],
+        clamp: bool,
+        lp: &mut [f64],
+        scratch: &mut Vec<f64>,
+    ) {
         match self {
             Self::Linear { vi, vmin, vmax } => {
                 if (*vmax - *vmin).abs() <= 0.0 {
@@ -291,7 +316,7 @@ impl ExtendedFeatureEval {
                 let inv = 1.0 / (*vmax - *vmin);
                 for (i, &x) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        lp[i] += lam * clamp_unit((x - *vmin) * inv);
+                        lp[i] += lam * maybe_clamp_unit((x - *vmin) * inv, clamp);
                     }
                 }
             }
@@ -302,7 +327,7 @@ impl ExtendedFeatureEval {
                 let inv = 1.0 / (*vmax - *vmin);
                 for (i, &x) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let lv = clamp_unit((x - *vmin) * inv);
+                        let lv = maybe_clamp_unit((x - *vmin) * inv, clamp);
                         lp[i] += lam * lv * lv;
                     }
                 }
@@ -322,8 +347,8 @@ impl ExtendedFeatureEval {
                 let (inv1, inv2) = (1.0 / (*vmax1 - *vmin1), 1.0 / (*vmax2 - *vmin2));
                 for i in 0..lp.len() {
                     if valid[i] {
-                        let v1 = clamp_unit((c1[i] - *vmin1) * inv1);
-                        let v2 = clamp_unit((c2[i] - *vmin2) * inv2);
+                        let v1 = maybe_clamp_unit((c1[i] - *vmin1) * inv1, clamp);
+                        let v2 = maybe_clamp_unit((c2[i] - *vmin2) * inv2, clamp);
                         lp[i] += lam * v1 * v2;
                     }
                 }
@@ -331,7 +356,12 @@ impl ExtendedFeatureEval {
             Self::CenteredLinear { vi, vt } => {
                 for (i, &x) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        lp[i] += lam * vt.map_clamped(x);
+                        let z = if clamp {
+                            vt.map_clamped(x)
+                        } else {
+                            (x - vt.offset) / vt.scale
+                        };
+                        lp[i] += lam * z;
                     }
                 }
             }
@@ -343,7 +373,11 @@ impl ExtendedFeatureEval {
             } => {
                 for (i, &x) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let z = vt.map_clamped(x);
+                        let z = if clamp {
+                            vt.map_clamped(x)
+                        } else {
+                            (x - vt.offset) / vt.scale
+                        };
                         lp[i] += lam * ((z * z - *q_mean) / *q_sd);
                     }
                 }
@@ -359,8 +393,16 @@ impl ExtendedFeatureEval {
                 let (c1, c2) = (&newdata[*vi1], &newdata[*vi2]);
                 for i in 0..lp.len() {
                     if valid[i] {
-                        let z1 = vt1.map_clamped(c1[i]);
-                        let z2 = vt2.map_clamped(c2[i]);
+                        let z1 = if clamp {
+                            vt1.map_clamped(c1[i])
+                        } else {
+                            (c1[i] - vt1.offset) / vt1.scale
+                        };
+                        let z2 = if clamp {
+                            vt2.map_clamped(c2[i])
+                        } else {
+                            (c2[i] - vt2.offset) / vt2.scale
+                        };
                         lp[i] += lam * ((z1 * z2 - *p_mean) / *p_sd);
                     }
                 }
@@ -375,7 +417,7 @@ impl ExtendedFeatureEval {
             } => {
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*zmin, *zmax);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *zmin, *zmax, clamp);
                         if x >= *threshold {
                             lp[i] += lam;
                         }
@@ -395,13 +437,13 @@ impl ExtendedFeatureEval {
                 let inv = 1.0 / (*max_knot - *min_knot);
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*zmin, *zmax);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *zmin, *zmax, clamp);
                         if *reverse {
                             if x < *max_knot {
-                                lp[i] += lam * clamp_unit((*max_knot - x) * inv);
+                                lp[i] += lam * maybe_clamp_unit((*max_knot - x) * inv, clamp);
                             }
                         } else if x > *min_knot {
-                            lp[i] += lam * clamp_unit((x - *min_knot) * inv);
+                            lp[i] += lam * maybe_clamp_unit((x - *min_knot) * inv, clamp);
                         }
                     }
                 }
@@ -423,7 +465,7 @@ impl ExtendedFeatureEval {
                 };
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*vmin, *vmax);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *vmin, *vmax, clamp);
                         let val = if *reverse {
                             smooth_hinge_raw(2.0 * *knot - x, *knot, *halfw) / span
                         } else {
@@ -446,7 +488,7 @@ impl ExtendedFeatureEval {
                 scratch.resize(nb, 0.0);
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*vmin, *vmax);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *vmin, *vmax, clamp);
                         basis.eval(x, scratch);
                         lp[i] += lam * scratch[*basis_idx];
                     }
@@ -465,7 +507,7 @@ impl ExtendedFeatureEval {
                 scratch.resize(nb, 0.0);
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*vmin, *vmax);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *vmin, *vmax, clamp);
                         basis.eval(x, scratch);
                         lp[i] += lam * scratch[*basis_idx];
                     }
@@ -484,8 +526,8 @@ impl ExtendedFeatureEval {
                 scratch.resize(nb, 0.0);
                 for (i, &x_raw) in newdata[*vi].iter().enumerate() {
                     if valid[i] {
-                        let x = ((x_raw - *offset) / *scale).clamp(*vmin, *vmax);
-                        basis.eval(x, scratch);
+                        let x = maybe_clamp((x_raw - *offset) / *scale, *vmin, *vmax, clamp);
+                        basis.eval_mode(x, clamp, scratch);
                         lp[i] += lam * scratch[*basis_idx];
                     }
                 }
@@ -508,6 +550,18 @@ pub fn predict_env_link(
     n_vars: usize,
     newdata: &[Vec<f64>],
     lambdas: &[f64],
+) -> Result<Vec<f64>, String> {
+    predict_env_link_mode(evals, n_vars, newdata, lambdas, true)
+}
+
+/// Evaluate linear predictor `eta = sum_j lambda_j f_j(x)` on out-of-sample
+/// column-major environmental vectors `newdata` with optional clamping.
+pub fn predict_env_link_mode(
+    evals: &[ExtendedFeatureEval],
+    n_vars: usize,
+    newdata: &[Vec<f64>],
+    lambdas: &[f64],
+    clamp: bool,
 ) -> Result<Vec<f64>, String> {
     if newdata.len() != n_vars {
         return Err(format!(
@@ -552,7 +606,7 @@ pub fn predict_env_link(
     let mut scratch = Vec::new();
     for (ev, &lam) in evals.iter().zip(lambdas.iter()) {
         if lam != 0.0 {
-            ev.accumulate_into(newdata, lam, &valid, &mut lp, &mut scratch);
+            ev.accumulate_into_mode(newdata, lam, &valid, clamp, &mut lp, &mut scratch);
         }
     }
     for (i, &ok) in valid.iter().enumerate() {

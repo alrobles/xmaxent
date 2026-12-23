@@ -119,13 +119,17 @@ xmaxent_space_rast <- function(
 #' @param fit Optional `xmaxent_fit` object or numeric `lambdas`.
 #' @param type Prediction scale when `output = "prediction"`: `"cloglog"`, `"link"`, `"raw"`, `"logistic"`.
 #' @param output Layer to compute: `"prediction"` (default), `"mess"`, `"clamp"`,
-#'   `"aoa"`, `"di"`, `"lpd"`, `"nt1"`, `"nt2"`, or `"regime"`.
+#'   `"clamp_delta"`, `"aoa"`, `"di"`, `"lpd"`, `"nt1"`, `"nt2"`, `"regime"`,
+#'   `"mop_di"`, or `"mop_aoa"`.
 #' @param filename Optional output raster filename (default `""` for in-memory `SpatRaster`).
 #' @param overwrite Logical; overwrite existing `filename` (default `TRUE`).
 #' @param chunk_rows Number of raster rows per streaming chunk (default `256L`).
 #' @param aoa Optional pre-calibrated `"xmaxent_aoa"` object from [xmaxent_aoa()].
 #' @param mask_aoa Logical; when `output = "prediction"` and `mask_aoa = TRUE`,
 #'   masks cells outside AOA to `NA` (default `FALSE`).
+#' @param clamp Logical; passed to [xmaxent_predict()] when `output = "prediction"`
+#'   (default `TRUE`).
+#' @param mop Optional pre-calibrated `"xmaxent_mop"` object from [xmaxent_mop()].
 #' @return A single-layer `terra::SpatRaster`.
 #' @export
 #' @examples
@@ -143,12 +147,14 @@ xmaxent_predict_rast <- function(
     x,
     fit = NULL,
     type = c("cloglog", "link", "raw", "logistic"),
-    output = c("prediction", "mess", "clamp", "aoa", "di", "lpd", "nt1", "nt2", "regime"),
+    output = c("prediction", "mess", "clamp", "clamp_delta", "aoa", "di", "lpd", "nt1", "nt2", "regime", "mop_di", "mop_aoa"),
     filename = "",
     overwrite = TRUE,
     chunk_rows = 256L,
     aoa = NULL,
-    mask_aoa = FALSE) {
+    mask_aoa = FALSE,
+    clamp = TRUE,
+    mop = NULL) {
   if (!requireNamespace("terra", quietly = TRUE)) {
     stop("Package `terra` is required for `xmaxent_predict_rast()`.", call. = FALSE)
   }
@@ -175,6 +181,11 @@ xmaxent_predict_rast <- function(
   } else {
     NULL
   }
+  mop_cal <- if (output %in% c("mop_di", "mop_aoa")) {
+    if (inherits(mop, "xmaxent_mop")) mop else xmaxent_mop(space, newdata = NULL, fit = fit)
+  } else {
+    NULL
+  }
 
   nr <- terra::nrow(r_sub)
   terra::readStart(r_sub)
@@ -188,11 +199,17 @@ xmaxent_predict_rast <- function(
     n_take <- min(cr, nr - row_cur + 1L)
     mat <- terra::readValues(r_sub, row = row_cur, nrows = n_take, mat = TRUE)
     vals <- if (output == "prediction") {
-      xmaxent_predict(space, mat, fit = fit, type = type, aoa = aoa_cal, mask_aoa = mask_aoa)
+      xmaxent_predict(space, mat, fit = fit, type = type, aoa = aoa_cal, mask_aoa = mask_aoa, clamp = clamp)
     } else if (output == "mess") {
-      xmaxent_mess(space, mat)$mess
+      xmaxent_mess(space, mat, fit = fit)$mess
     } else if (output == "clamp") {
       xmaxent_mess(space, mat)$clamp
+    } else if (output == "clamp_delta") {
+      xmaxent_predict(space, mat, fit = fit, type = type, clamp = TRUE) -
+        xmaxent_predict(space, mat, fit = fit, type = type, clamp = FALSE)
+    } else if (output %in% c("mop_di", "mop_aoa")) {
+      sc_m <- stats::predict(mop_cal, mat)
+      if (output == "mop_aoa") as.double(sc_m$mop_aoa) else as.double(sc_m$mop_di)
     } else {
       sc <- stats::predict(aoa_cal, mat)
       if (output == "aoa") as.double(sc$aoa) else if (output == "regime") as.double(sc$regime_code) else as.double(sc[[output]])

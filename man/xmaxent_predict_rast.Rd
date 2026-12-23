@@ -9,12 +9,15 @@ xmaxent_predict_rast(
   x,
   fit = NULL,
   type = c("cloglog", "link", "raw", "logistic"),
-  output = c("prediction", "mess", "clamp", "aoa", "di", "lpd", "nt1", "nt2", "regime"),
+  output = c("prediction", "mess", "clamp", "clamp_delta", "aoa", "di", "lpd", "nt1",
+    "nt2", "regime", "mop_di", "mop_aoa"),
   filename = "",
   overwrite = TRUE,
   chunk_rows = 256L,
   aoa = NULL,
-  mask_aoa = FALSE
+  mask_aoa = FALSE,
+  clamp = TRUE,
+  mop = NULL
 )
 }
 \arguments{
@@ -27,7 +30,8 @@ xmaxent_predict_rast(
 \item{type}{Prediction scale when \code{output = "prediction"}: \code{"cloglog"}, \code{"link"}, \code{"raw"}, \code{"logistic"}.}
 
 \item{output}{Layer to compute: \code{"prediction"} (default), \code{"mess"}, \code{"clamp"},
-\code{"aoa"}, \code{"di"}, \code{"lpd"}, \code{"nt1"}, \code{"nt2"}, or \code{"regime"}.}
+\code{"clamp_delta"}, \code{"aoa"}, \code{"di"}, \code{"lpd"}, \code{"nt1"}, \code{"nt2"}, \code{"regime"},
+\code{"mop_di"}, or \code{"mop_aoa"}.}
 
 \item{filename}{Optional output raster filename (default \code{""} for in-memory \code{SpatRaster}).}
 
@@ -39,6 +43,11 @@ xmaxent_predict_rast(
 
 \item{mask_aoa}{Logical; when \code{output = "prediction"} and \code{mask_aoa = TRUE},
 masks cells outside AOA to \code{NA} (default \code{FALSE}).}
+
+\item{clamp}{Logical; passed to \code{\link[=xmaxent_predict]{xmaxent_predict()}} when \code{output = "prediction"}
+(default \code{TRUE}).}
+
+\item{mop}{Optional pre-calibrated \code{"xmaxent_mop"} object from \code{\link[=xmaxent_mop]{xmaxent_mop()}}.}
 }
 \value{
 A single-layer \code{terra::SpatRaster}.

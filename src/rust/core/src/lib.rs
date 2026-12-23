@@ -10,6 +10,7 @@ pub mod dispatch;
 pub mod feature_gen;
 pub mod importance;
 pub mod linalg;
+pub mod mop;
 pub mod nonconvex;
 pub mod objective;
 pub mod orthant_smooth;
@@ -26,6 +27,9 @@ pub mod vine_lkj;
 pub use aoa::{
     AoaConfig, AoaModel, AoaScoreResult, AoaThresholdMethod, compute_model_var_weights,
 };
+pub use mop::{
+    MopConfig, MopMetric, MopModel, MopScoreResult, WeightedMessResult, compute_weighted_mess,
+};
 pub use spatial_folds::compute_spatial_folds;
 pub use benchmark::{SolverBenchmarkRow, benchmark_all_solvers};
 pub use feature_gen::{
@@ -39,7 +43,7 @@ pub use objective::{
 pub use path::{RegularizationPathResult, compute_beta_max, fit_regularization_path};
 pub use predict::{
     EnvScaleMode, ExtendedFeatureEval, MessResult, VarTransform, compute_experiment_key,
-    compute_mess_and_clamp, predict_env_link,
+    compute_mess_and_clamp, predict_env_link, predict_env_link_mode,
 };
 pub use refit::{RefitResult, SeparationType, relaxed_refit};
 pub use smooth_zero::{BilevelSensitivity, bilevel_beta_sensitivity};

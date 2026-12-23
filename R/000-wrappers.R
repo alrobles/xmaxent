@@ -91,6 +91,45 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
   cat('xmaxentrust::XMaxentAoa\n')
 }
 
+### wrapper functions for XMaxentMop
+
+`XMaxentMop_info` <- function(self) {
+  function() {
+    .Call(savvy_XMaxentMop_info__impl, `self`)
+  }
+}
+
+`XMaxentMop_score` <- function(self) {
+  function(`newdata`) {
+    .Call(savvy_XMaxentMop_score__impl, `self`, `newdata`)
+  }
+}
+
+`.savvy_wrap_XMaxentMop` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`info` <- `XMaxentMop_info`(ptr)
+  e$`score` <- `XMaxentMop_score`(ptr)
+
+  class(e) <- c("xmaxentrust::XMaxentMop", "XMaxentMop", "savvy_xmaxentrust__sealed")
+  e
+}
+
+
+
+`XMaxentMop` <- new.env(parent = emptyenv())
+
+### associated functions for XMaxentMop
+
+
+
+class(`XMaxentMop`) <- c("xmaxentrust::XMaxentMop__bundle", "savvy_xmaxentrust__sealed")
+
+#' @export
+`print.xmaxentrust::XMaxentMop__bundle` <- function(x, ...) {
+  cat('xmaxentrust::XMaxentMop\n')
+}
+
 ### wrapper functions for XMaxentSpace
 
 `XMaxentSpace_benchmark_solvers` <- function(self) {
@@ -114,6 +153,12 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
 `XMaxentSpace_build_aoa` <- function(self) {
   function(`lambdas`, `weights_mode`, `custom_weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `buffer`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `nt2_prob`, `max_ref`, `seed`) {
     .savvy_wrap_XMaxentAoa(.Call(savvy_XMaxentSpace_build_aoa__impl, `self`, `lambdas`, `weights_mode`, `custom_weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `buffer`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `nt2_prob`, `max_ref`, `seed`))
+  }
+}
+
+`XMaxentSpace_build_mop` <- function(self) {
+  function(`prop`, `metric`, `shrinkage`, `weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `max_ref`, `seed`) {
+    .savvy_wrap_XMaxentMop(.Call(savvy_XMaxentSpace_build_mop__impl, `self`, `prop`, `metric`, `shrinkage`, `weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `max_ref`, `seed`))
   }
 }
 
@@ -153,6 +198,18 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
   }
 }
 
+`XMaxentSpace_mess_weighted` <- function(self) {
+  function(`newdata`, `weights`) {
+    .Call(savvy_XMaxentSpace_mess_weighted__impl, `self`, `newdata`, `weights`)
+  }
+}
+
+`XMaxentSpace_model_var_weights` <- function(self) {
+  function(`lambdas`) {
+    .Call(savvy_XMaxentSpace_model_var_weights__impl, `self`, `lambdas`)
+  }
+}
+
 `XMaxentSpace_optimize` <- function(self) {
   function(`optimizer`, `penalty_kind`, `max_iter`, `convergence`, `beta_multiplier`, `min_deviation`, `lbfgs_memory`, `gradient_tolerance`, `newton_working_set`, `hessian_refresh`, `cg_switch_threshold`, `smoothing_eps`, `homotopy`, `polish_cd`, `precondition`, `vine_rank`, `lkj_eta`, `fixed_at_zero`, `groups`, `alpha`, `nonconvex_gamma`, `lla_steps`, `nonconvex_tau`, `anderson_memory`, `java_schedule`) {
     .Call(savvy_XMaxentSpace_optimize__impl, `self`, `optimizer`, `penalty_kind`, `max_iter`, `convergence`, `beta_multiplier`, `min_deviation`, `lbfgs_memory`, `gradient_tolerance`, `newton_working_set`, `hessian_refresh`, `cg_switch_threshold`, `smoothing_eps`, `homotopy`, `polish_cd`, `precondition`, `vine_rank`, `lkj_eta`, `fixed_at_zero`, `groups`, `alpha`, `nonconvex_gamma`, `lla_steps`, `nonconvex_tau`, `anderson_memory`, `java_schedule`)
@@ -162,6 +219,12 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
 `XMaxentSpace_predict_link` <- function(self) {
   function(`newdata`, `lambdas`) {
     .Call(savvy_XMaxentSpace_predict_link__impl, `self`, `newdata`, `lambdas`)
+  }
+}
+
+`XMaxentSpace_predict_link_mode` <- function(self) {
+  function(`newdata`, `lambdas`, `clamp`) {
+    .Call(savvy_XMaxentSpace_predict_link_mode__impl, `self`, `newdata`, `lambdas`, `clamp`)
   }
 }
 
@@ -196,6 +259,13 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
   }
 }
 
+`XMaxentSpace_score_self_mop` <- function(self) {
+  function(`mop`) {
+    `mop` <- .savvy_extract_ptr(`mop`, "xmaxentrust::XMaxentMop")
+    .Call(savvy_XMaxentSpace_score_self_mop__impl, `self`, `mop`)
+  }
+}
+
 `XMaxentSpace_set_lambdas` <- function(self) {
   function(`lambdas`) {
     invisible(.Call(savvy_XMaxentSpace_set_lambdas__impl, `self`, `lambdas`))
@@ -221,19 +291,24 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
   e$`beta_max` <- `XMaxentSpace_beta_max`(ptr)
   e$`bilevel_sensitivity` <- `XMaxentSpace_bilevel_sensitivity`(ptr)
   e$`build_aoa` <- `XMaxentSpace_build_aoa`(ptr)
+  e$`build_mop` <- `XMaxentSpace_build_mop`(ptr)
   e$`calibration_stats` <- `XMaxentSpace_calibration_stats`(ptr)
   e$`fit_path` <- `XMaxentSpace_fit_path`(ptr)
   e$`get_lambdas` <- `XMaxentSpace_get_lambdas`(ptr)
   e$`info` <- `XMaxentSpace_info`(ptr)
   e$`loglik` <- `XMaxentSpace_loglik`(ptr)
   e$`mess` <- `XMaxentSpace_mess`(ptr)
+  e$`mess_weighted` <- `XMaxentSpace_mess_weighted`(ptr)
+  e$`model_var_weights` <- `XMaxentSpace_model_var_weights`(ptr)
   e$`optimize` <- `XMaxentSpace_optimize`(ptr)
   e$`predict_link` <- `XMaxentSpace_predict_link`(ptr)
+  e$`predict_link_mode` <- `XMaxentSpace_predict_link_mode`(ptr)
   e$`predictive_importance` <- `XMaxentSpace_predictive_importance`(ptr)
   e$`profile_data` <- `XMaxentSpace_profile_data`(ptr)
   e$`read_lambdas` <- `XMaxentSpace_read_lambdas`(ptr)
   e$`relaxed_refit` <- `XMaxentSpace_relaxed_refit`(ptr)
   e$`score_self_aoa` <- `XMaxentSpace_score_self_aoa`(ptr)
+  e$`score_self_mop` <- `XMaxentSpace_score_self_mop`(ptr)
   e$`set_lambdas` <- `XMaxentSpace_set_lambdas`(ptr)
   e$`weights` <- `XMaxentSpace_weights`(ptr)
   e$`write_lambdas` <- `XMaxentSpace_write_lambdas`(ptr)

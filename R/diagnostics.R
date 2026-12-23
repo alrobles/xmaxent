@@ -68,28 +68,71 @@ xmaxent_response_curve <- function(
   res
 }
 
-#' Compute Multivariate Environmental Similarity Surface (MESS) and Clamping
+#' Compute Multivariate Environmental Similarity Surface (MESS / xMESS) and Clamping
+#'
+#' When `fit = NULL` and `weights = "equal"`, computes classic Elith et al. (2010)
+#' `MESS`. When `fit` is provided (or `weights = "model"` / numeric vector),
+#' computes model-weighted `xMESS` alongside `mess_equal`, `n_out`, and
+#' clamping prediction distortion (`link_clamp_delta`, `response_clamp_delta`).
 #'
 #' @param space An `XMaxentSpace` object.
 #' @param newdata `data.frame`, numeric `matrix`, or named `list` of new covariates.
-#' @return A `data.frame` with `mess`, `mod` (1-based index), `mod_variable`, and `clamp`.
+#' @param fit Optional `xmaxent_fit` object or numeric `lambdas` vector.
+#' @param weights Weighting mode: `"equal"` (default when `fit = NULL`), `"model"`
+#'   (default when `fit` is supplied), or a non-negative numeric vector.
+#' @param type Prediction scale for `response_clamp_delta` (default `"cloglog"`).
+#' @return A `data.frame` with `mess`, `mess_equal`, `n_out`, `mod`, `mod_variable`,
+#'   `clamp`, and (when `fit` is supplied) `link_clamp_delta` and `response_clamp_delta`.
 #' @export
 #' @examples
 #' env <- list(x = seq(0, 10, length.out = 30), y = seq(-1, 1, length.out = 30))
 #' sp <- xmaxent_space(env, 20:29, types = "linear")
 #' xmaxent_mess(sp, list(x = c(5, -2), y = c(0, 0)))
-xmaxent_mess <- function(space, newdata) {
+xmaxent_mess <- function(
+    space,
+    newdata,
+    fit = NULL,
+    weights = c("equal", "model"),
+    type = c("cloglog", "link", "raw", "logistic")) {
   inf <- space$info()
   cols <- .normalize_newdata(newdata, inf$env_names, attr(space, "factor_levels", exact = TRUE))
-  res <- space$mess(cols)
-  mod_nm <- ifelse(is.na(res$mod_var), NA_character_, inf$env_names[res$mod_var])
-  data.frame(
-    mess = res$mess,
-    mod = res$mod_var,
+  if (missing(weights) && !is.null(fit)) {
+    weights <- "model"
+  }
+  w_vec <- if (is.character(weights)) {
+    mode <- match.arg(weights, c("equal", "model"))
+    if (mode == "equal") numeric(0) else as.double(space$model_var_weights(.extract_lambdas_arg(fit, inf$num_features)))
+  } else if (is.numeric(weights)) {
+    as.double(weights)
+  } else {
+    stop("`weights` must be 'equal', 'model', or a numeric vector.", call. = FALSE)
+  }
+  res_classic <- space$mess(cols)
+  res_w <- space$mess_weighted(cols, w_vec)
+  mod_nm <- ifelse(is.na(res_w$mod_var), NA_character_, inf$env_names[res_w$mod_var])
+  out <- data.frame(
+    mess = res_w$mess,
+    mess_equal = res_w$mess_equal,
+    n_out = res_w$n_out,
+    mod = res_w$mod_var,
     mod_variable = mod_nm,
-    clamp = res$clamp,
+    clamp = res_classic$clamp,
     stringsAsFactors = FALSE
   )
+  if (!is.null(fit)) {
+    type <- match.arg(type)
+    eta_c <- xmaxent_predict(space, cols, fit = fit, type = "link", clamp = TRUE)
+    eta_u <- xmaxent_predict(space, cols, fit = fit, type = "link", clamp = FALSE)
+    out$link_clamp_delta <- eta_c - eta_u
+    if (type == "link") {
+      out$response_clamp_delta <- out$link_clamp_delta
+    } else {
+      resp_c <- xmaxent_predict(space, cols, fit = fit, type = type, clamp = TRUE)
+      resp_u <- xmaxent_predict(space, cols, fit = fit, type = type, clamp = FALSE)
+      out$response_clamp_delta <- resp_c - resp_u
+    }
+  }
+  out
 }
 
 #' Permutation Variable Importance via Conditional IPP Log-Likelihood Drop

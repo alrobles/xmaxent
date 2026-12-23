@@ -2,20 +2,37 @@
 % Please edit documentation in R/diagnostics.R
 \name{xmaxent_mess}
 \alias{xmaxent_mess}
-\title{Compute Multivariate Environmental Similarity Surface (MESS) and Clamping}
+\title{Compute Multivariate Environmental Similarity Surface (MESS / xMESS) and Clamping}
 \usage{
-xmaxent_mess(space, newdata)
+xmaxent_mess(
+  space,
+  newdata,
+  fit = NULL,
+  weights = c("equal", "model"),
+  type = c("cloglog", "link", "raw", "logistic")
+)
 }
 \arguments{
 \item{space}{An \code{XMaxentSpace} object.}
 
 \item{newdata}{\code{data.frame}, numeric \code{matrix}, or named \code{list} of new covariates.}
+
+\item{fit}{Optional \code{xmaxent_fit} object or numeric \code{lambdas} vector.}
+
+\item{weights}{Weighting mode: \code{"equal"} (default when \code{fit = NULL}), \code{"model"}
+(default when \code{fit} is supplied), or a non-negative numeric vector.}
+
+\item{type}{Prediction scale for \code{response_clamp_delta} (default \code{"cloglog"}).}
 }
 \value{
-A \code{data.frame} with \code{mess}, \code{mod} (1-based index), \code{mod_variable}, and \code{clamp}.
+A \code{data.frame} with \code{mess}, \code{mess_equal}, \code{n_out}, \code{mod}, \code{mod_variable},
+\code{clamp}, and (when \code{fit} is supplied) \code{link_clamp_delta} and \code{response_clamp_delta}.
 }
 \description{
-Compute Multivariate Environmental Similarity Surface (MESS) and Clamping
+When \code{fit = NULL} and \code{weights = "equal"}, computes classic Elith et al. (2010)
+\code{MESS}. When \code{fit} is provided (or \code{weights = "model"} / numeric vector),
+computes model-weighted \code{xMESS} alongside \code{mess_equal}, \code{n_out}, and
+clamping prediction distortion (\code{link_clamp_delta}, \code{response_clamp_delta}).
 }
 \examples{
 env <- list(x = seq(0, 10, length.out = 30), y = seq(-1, 1, length.out = 30))

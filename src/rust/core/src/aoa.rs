@@ -129,7 +129,7 @@ pub fn compute_model_var_weights(
     Ok((raw_sd, cat_active))
 }
 
-fn resolve_candidate_rows(n_pts: usize, sample_indices: &[usize], ref_pres: bool) -> Result<Vec<usize>, String> {
+pub(crate) fn resolve_candidate_rows(n_pts: usize, sample_indices: &[usize], ref_pres: bool) -> Result<Vec<usize>, String> {
     let cand = if ref_pres {
         let mut u = sample_indices.to_vec();
         u.sort_unstable();
@@ -144,7 +144,7 @@ fn resolve_candidate_rows(n_pts: usize, sample_indices: &[usize], ref_pres: bool
     Ok(cand)
 }
 
-fn resolve_folds_for_cand(
+pub(crate) fn resolve_folds_for_cand(
     cand: &[usize],
     n_pts: usize,
     cfg: &AoaConfig,

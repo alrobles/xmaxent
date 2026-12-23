@@ -1,3 +1,24 @@
+# xmaxentrust 0.5.0
+
+* **Surpassing `MESS` and `MOP` (`mop.rs`, `R/mop.R`, `R/predict.R`, `R/diagnostics.R`, `R/raster.R`)**:
+  * Added `clamp = FALSE` unclamped prediction mode to `xmaxent_predict()` and
+    `xmaxent_predict_rast()`, including exact $C^1$ linear boundary extrapolation
+    for natural splines (`NSplineBasis::eval_mode`) and continuous extrapolation for
+    linear, quadratic, product, and hinge features.
+  * Upgraded `xmaxent_mess()` with model-weighted `xMESS`, `mess_equal`, `n_out`,
+    `link_clamp_delta`, and `response_clamp_delta` clamping distortion metrics.
+  * Added native pure-Rust `xmaxent_mop()`, `predict.xmaxent_mop()`, and
+    `xmaxent_mop_rast()` (`xMOP`) supporting `"weighted_mahalanobis"` ($L_R^{-1}(w \odot z)$
+    with LKJ shrinkage), `"mahalanobis"`, `"weighted"`, and `"euclidean"` metrics,
+    $O(N_{\text{ref}})$ partial selection via `select_nth_unstable_by`,
+    projection-extent-invariant `mop_di`, Spatial-CV calibrated `mop_aoa`,
+    Owens (2013) `mop_rescaled`/`mop_simple`, and Cobos (2024) `n_vars_out`,
+    `vars_low`, and `vars_high`.
+  * Added unified `xmaxent_extrapolation()` synthesizing `AOA` 1-NN, `xMOP` $p\%$-cloud,
+    `xMESS`, `NT1`/`NT2`, `LPD`, and clamping divergence into `risk_class`
+    (`"safe"`, `"borderline_clamped"`, `"outlier_island"`, `"diffuse_edge"`,
+    `"extrapolated_unsafe"`).
+
 # xmaxentrust 0.4.0
 
 * **Area of Applicability (AOA) & Formal Interpolation/Extrapolation Delimitation (`aoa.rs`, `R/aoa.R`)**:

@@ -72,6 +72,9 @@
 #' @param aoa Optional pre-calibrated `"xmaxent_aoa"` object from [xmaxent_aoa()].
 #' @param mask_aoa Logical; if `TRUE`, sets predictions outside the Area of
 #'   Applicability (`!aoa`) to `NA_real_` (default `FALSE`).
+#' @param clamp Logical; if `TRUE` (default), clamps covariates to training
+#'   bounds before feature evaluation. When `FALSE`, linear, quadratic, product,
+#'   hinge, and natural-spline features extrapolate continuously beyond training bounds.
 #' @return Numeric vector of length `nrow(newdata)` (`NA_real_` on non-finite
 #'   rows or outside AOA when `mask_aoa = TRUE`).
 #' @export
@@ -88,7 +91,8 @@ xmaxent_predict <- function(
     type = c("link", "raw", "cloglog", "logistic"),
     prevalence = 0.5,
     aoa = NULL,
-    mask_aoa = FALSE) {
+    mask_aoa = FALSE,
+    clamp = TRUE) {
   type <- match.arg(type)
   if (!is.numeric(prevalence) || length(prevalence) != 1L || !is.finite(prevalence) ||
       prevalence <= 0 || prevalence >= 1) {
@@ -97,7 +101,7 @@ xmaxent_predict <- function(
   inf <- space$info()
   cols <- .normalize_newdata(newdata, inf$env_names, attr(space, "factor_levels", exact = TRUE))
   lam <- .extract_lambdas_arg(fit, inf$num_features)
-  eta <- space$predict_link(cols, lam)
+  eta <- space$predict_link_mode(cols, lam, isTRUE(clamp))
   out <- if (type == "link") {
     eta
   } else {

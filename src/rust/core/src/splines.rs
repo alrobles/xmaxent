@@ -110,6 +110,29 @@ impl BSplineBasis {
         self.eval_order(x_in, self.order, out);
     }
 
+    /// First derivative `B'_{i, m}(x)` for `i = 0..self.nbasis()`.
+    pub fn eval1(&self, x_in: f64, out: &mut [f64]) {
+        let m = self.order;
+        let nb = self.nbasis();
+        out.fill(0.0);
+        if m < 2 || nb == 0 || !x_in.is_finite() {
+            return;
+        }
+        let nb1 = self.knots.len().saturating_sub(m - 1);
+        let mut b1 = vec![0.0; nb1];
+        self.eval_order(x_in, m - 1, &mut b1);
+        for i in 0..nb {
+            let den1 = self.knots[i + m - 1] - self.knots[i];
+            let den2 = self.knots[i + m] - self.knots[i + 1];
+            if den1 > 0.0 {
+                out[i] += ((m - 1) as f64 / den1) * b1[i];
+            }
+            if den2 > 0.0 {
+                out[i] -= ((m - 1) as f64 / den2) * b1[i + 1];
+            }
+        }
+    }
+
     /// Second derivative `B''_{i, m}(x)` for `i = 0..self.nbasis()`.
     pub fn eval2(&self, x_in: f64, out: &mut [f64]) {
         let m = self.order;
@@ -285,24 +308,93 @@ impl NSplineBasis {
     }
 
     pub fn eval(&self, x_in: f64, out: &mut [f64]) {
+        self.eval_mode(x_in, true, out);
+    }
+
+    /// Evaluate natural spline basis with optional clamping to `[vmin, vmax]`.
+    /// When `clamp == false`, extrapolates linearly with exact `C^1` boundary slope.
+    pub fn eval_mode(&self, x_in: f64, clamp: bool, out: &mut [f64]) {
         out.fill(0.0);
         if !x_in.is_finite() {
             return;
         }
         if self.m.is_empty() {
             let span = (self.vmax - self.vmin).max(1e-12);
-            out[0] = (x_in.clamp(self.vmin, self.vmax) - self.vmin) / span;
+            let x_eff = if clamp {
+                x_in.clamp(self.vmin, self.vmax)
+            } else {
+                x_in
+            };
+            out[0] = (x_eff - self.vmin) / span;
             return;
         }
         let nb0 = self.bs.nbasis() - 1;
         let mut b = vec![0.0; nb0 + 1];
-        self.bs.eval(x_in.clamp(self.vmin, self.vmax), &mut b);
-        for j in 0..self.ncol {
-            let mut acc = 0.0;
-            for k in 0..nb0 {
-                acc += self.m[j * nb0 + k] * b[k + 1];
+        if clamp || (x_in >= self.vmin && x_in <= self.vmax) {
+            self.bs.eval(x_in.clamp(self.vmin, self.vmax), &mut b);
+            for j in 0..self.ncol {
+                let mut acc = 0.0;
+                for k in 0..nb0 {
+                    acc += self.m[j * nb0 + k] * b[k + 1];
+                }
+                out[j] = acc;
             }
-            out[j] = acc;
+            return;
+        }
+        let anchor = if x_in < self.vmin {
+            self.vmin
+        } else {
+            self.vmax
+        };
+        let dx = x_in - anchor;
+        let mut db = vec![0.0; nb0 + 1];
+        self.bs.eval(anchor, &mut b);
+        self.bs.eval1(anchor, &mut db);
+        for j in 0..self.ncol {
+            let mut val = 0.0;
+            let mut slope = 0.0;
+            for k in 0..nb0 {
+                let w = self.m[j * nb0 + k];
+                val += w * b[k + 1];
+                slope += w * db[k + 1];
+            }
+            out[j] = val + slope * dx;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nspline_unclamped_c1_extrapolation() {
+        let knots = vec![0.0, 0.25, 0.5, 0.75, 1.0];
+        let ns = NSplineBasis::make(0.0, 1.0, &knots);
+        let nb = ns.nbasis();
+        assert!(nb >= 2);
+        let eps = 1e-6;
+        let mut v_lo_in = vec![0.0; nb];
+        let mut v_lo_at = vec![0.0; nb];
+        let mut v_lo_out = vec![0.0; nb];
+        ns.eval_mode(eps, false, &mut v_lo_in);
+        ns.eval_mode(0.0, false, &mut v_lo_at);
+        ns.eval_mode(-eps, false, &mut v_lo_out);
+
+        let mut v_hi_in = vec![0.0; nb];
+        let mut v_hi_at = vec![0.0; nb];
+        let mut v_hi_out = vec![0.0; nb];
+        ns.eval_mode(1.0 - eps, false, &mut v_hi_in);
+        ns.eval_mode(1.0, false, &mut v_hi_at);
+        ns.eval_mode(1.0 + eps, false, &mut v_hi_out);
+
+        for j in 0..nb {
+            let s_lo_in = (v_lo_in[j] - v_lo_at[j]) / eps;
+            let s_lo_out = (v_lo_at[j] - v_lo_out[j]) / eps;
+            assert!((s_lo_in - s_lo_out).abs() < 1e-4, "left C1 mismatch at {j}");
+            let s_hi_in = (v_hi_at[j] - v_hi_in[j]) / eps;
+            let s_hi_out = (v_hi_out[j] - v_hi_at[j]) / eps;
+            assert!((s_hi_in - s_hi_out).abs() < 1e-4, "right C1 mismatch at {j}");
         }
     }
 }

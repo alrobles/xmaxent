@@ -1,20 +1,20 @@
 use maxentrust::FeaturedSpace;
 use savvy::{
-    IntegerSexp, ListSexp, LogicalSexp, OwnedIntegerSexp, OwnedListSexp, OwnedLogicalSexp,
-    OwnedRealSexp, OwnedStringSexp, RealSexp, Sexp, StringSexp, savvy,
+    IntegerSexp, ListSexp, LogicalSexp, OwnedIntegerSexp, OwnedListSexp, OwnedRealSexp, RealSexp,
+    Sexp, StringSexp, savvy,
 };
 use xmaxentrust_core::{
     EnvScaleMode, ExtendedFeatureMeta, ExtendedFeatureSpec, OptimizerKind, OptimizerOptions,
     PenaltyKind, benchmark_all_solvers, bilevel_beta_sensitivity, compute_beta_max,
-    compute_experiment_key, compute_mess_and_clamp, compute_predictive_importance,
+    compute_experiment_key, compute_mess_and_clamp, compute_model_var_weights,
     fit_regularization_path, generate_extended_features, generate_lkj_correlation,
-    optimize_featured_space, predict_env_link, relaxed_refit,
+    optimize_featured_space, predict_env_link, predict_env_link_mode, relaxed_refit,
 };
 
 use crate::helpers::{
-    benchmark_to_sexp, importance_to_sexp, list_to_env_vecs, list_to_env_vecs_allow_na,
-    logical_to_bools, opt_res_to_list, path_to_sexp, refit_to_sexp, summarize_env_vecs, to_i32,
-    to_savvy_err,
+    benchmark_to_sexp, list_to_env_vecs, list_to_env_vecs_allow_na, logical_to_bools,
+    opt_res_to_list, path_to_sexp, refit_to_sexp, space_info_to_sexp, space_predictive_importance,
+    summarize_env_vecs, to_i32, to_savvy_err,
 };
 
 #[savvy]
@@ -22,17 +22,17 @@ pub struct XMaxentSpace {
     pub(crate) space: FeaturedSpace,
     pub(crate) meta: Vec<ExtendedFeatureMeta>,
     pub(crate) env_names: Vec<String>,
-    scale_env: String,
-    experiment_key: String,
-    null_loglik: f64,
-    var_mins: Vec<f64>,
-    var_maxs: Vec<f64>,
-    var_means: Vec<f64>,
-    var_medians: Vec<f64>,
-    var_modes: Vec<f64>,
+    pub(crate) scale_env: String,
+    pub(crate) experiment_key: String,
+    pub(crate) null_loglik: f64,
+    pub(crate) var_mins: Vec<f64>,
+    pub(crate) var_maxs: Vec<f64>,
+    pub(crate) var_means: Vec<f64>,
+    pub(crate) var_medians: Vec<f64>,
+    pub(crate) var_modes: Vec<f64>,
     pub(crate) is_categorical: Vec<bool>,
-    monotone_dirs: Vec<i8>,
-    sorted_env: Vec<Vec<f64>>,
+    pub(crate) monotone_dirs: Vec<i8>,
+    pub(crate) sorted_env: Vec<Vec<f64>>,
     pub(crate) train_env: Vec<Vec<f64>>,
 }
 
@@ -155,68 +155,19 @@ impl XMaxentSpace {
     }
 
     pub fn info(&self) -> savvy::Result<Sexp> {
-        let mut out = OwnedListSexp::new(25, true)?;
-        let _ = out.set_name_and_value(0, "num_points", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_points())?)?);
-        let _ = out.set_name_and_value(1, "num_samples", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_samples())?)?);
-        let _ = out.set_name_and_value(2, "num_features", OwnedIntegerSexp::try_from_scalar(to_i32(self.space.num_features())?)?);
-        let names: Vec<&str> = self.meta.iter().map(|m| m.name.as_str()).collect();
-        let kinds: Vec<&str> = self.meta.iter().map(|m| m.kind.as_str()).collect();
-        let sc: Vec<i32> = self.meta.iter().map(|m| m.sign_constraint as i32).collect();
-        let rg: Vec<bool> = self.meta.iter().map(|m| m.requires_group).collect();
-        let vi: Vec<i32> = self.meta.iter().map(|m| m.var_index.map(|v| v as i32).unwrap_or(-1)).collect();
-        let _ = out.set_name_and_value(3, "feature_names", OwnedStringSexp::try_from_iter(names)?);
-        let _ = out.set_name_and_value(4, "feature_kinds", OwnedStringSexp::try_from_iter(kinds)?);
-        let _ = out.set_name_and_value(5, "sign_constraints", OwnedIntegerSexp::try_from_slice(&sc)?);
-        let _ = out.set_name_and_value(6, "requires_group", OwnedLogicalSexp::try_from_slice(&rg)?);
-        let _ = out.set_name_and_value(7, "var_indices", OwnedIntegerSexp::try_from_slice(&vi)?);
-        let enames: Vec<&str> = self.env_names.iter().map(String::as_str).collect();
-        let _ = out.set_name_and_value(8, "env_names", OwnedStringSexp::try_from_iter(enames)?);
-        let _ = out.set_name_and_value(9, "scale_env", OwnedStringSexp::try_from_scalar(self.scale_env.as_str())?);
-        let _ = out.set_name_and_value(10, "experiment_key", OwnedStringSexp::try_from_scalar(&self.experiment_key)?);
-        let _ = out.set_name_and_value(11, "null_loglik", OwnedRealSexp::try_from_scalar(self.null_loglik)?);
-        let _ = out.set_name_and_value(12, "var_mins", OwnedRealSexp::try_from_slice(&self.var_mins)?);
-        let _ = out.set_name_and_value(13, "var_maxs", OwnedRealSexp::try_from_slice(&self.var_maxs)?);
-        let _ = out.set_name_and_value(14, "var_means", OwnedRealSexp::try_from_slice(&self.var_means)?);
-        let _ = out.set_name_and_value(15, "var_medians", OwnedRealSexp::try_from_slice(&self.var_medians)?);
-        let _ = out.set_name_and_value(16, "var_modes", OwnedRealSexp::try_from_slice(&self.var_modes)?);
-        let _ = out.set_name_and_value(17, "is_categorical", OwnedLogicalSexp::try_from_slice(&self.is_categorical)?);
-        let mono_i32: Vec<i32> = self.monotone_dirs.iter().map(|&v| v as i32).collect();
-        let _ = out.set_name_and_value(18, "monotone", OwnedIntegerSexp::try_from_slice(&mono_i32)?);
-        let mut c0 = Vec::with_capacity(self.meta.len());
-        let mut cs = Vec::with_capacity(self.meta.len());
-        let mut qscale = Vec::with_capacity(self.meta.len());
-        for m in &self.meta {
-            if let Some((a0, asc, qs)) = m.eval.quadratic_affine_params() {
-                c0.push(a0);
-                cs.push(asc);
-                qscale.push(qs);
-            } else {
-                c0.push(f64::NAN);
-                cs.push(f64::NAN);
-                qscale.push(f64::NAN);
-            }
-        }
-        let _ = out.set_name_and_value(19, "affine_c0", OwnedRealSexp::try_from_slice(&c0)?);
-        let _ = out.set_name_and_value(20, "affine_cs", OwnedRealSexp::try_from_slice(&cs)?);
-        let _ = out.set_name_and_value(21, "affine_qscale", OwnedRealSexp::try_from_slice(&qscale)?);
-        let nf = self.meta.len();
-        let mut prod_vi1 = vec![-1_i32; nf];
-        let mut prod_vi2 = vec![-1_i32; nf];
-        let mut pscale = vec![f64::NAN; nf];
-        for (j, m) in self.meta.iter().enumerate() {
-            if let Some((v1, v2, ps)) = m.eval.product_affine_params() {
-                prod_vi1[j] = v1 as i32;
-                prod_vi2[j] = v2 as i32;
-                pscale[j] = ps;
-            }
-        }
-        let _ = out.set_name_and_value(22, "prod_vi1", OwnedIntegerSexp::try_from_slice(&prod_vi1)?);
-        let _ = out.set_name_and_value(23, "prod_vi2", OwnedIntegerSexp::try_from_slice(&prod_vi2)?);
-        let _ = out.set_name_and_value(24, "affine_pscale", OwnedRealSexp::try_from_slice(&pscale)?);
-        Ok(out.into())
+        space_info_to_sexp(self)
     }
 
     pub fn predict_link(&self, newdata: ListSexp, lambdas: RealSexp) -> savvy::Result<Sexp> {
+        self.predict_link_mode(newdata, lambdas, true)
+    }
+
+    pub fn predict_link_mode(
+        &self,
+        newdata: ListSexp,
+        lambdas: RealSexp,
+        clamp: bool,
+    ) -> savvy::Result<Sexp> {
         let env_cols = list_to_env_vecs_allow_na(newdata)?;
         let lam_slice = if lambdas.is_empty() {
             self.space.lambdas_slice()
@@ -224,8 +175,12 @@ impl XMaxentSpace {
             lambdas.as_slice()
         };
         let evals: Vec<_> = self.meta.iter().map(|m| m.eval.clone()).collect();
-        let lp = predict_env_link(&evals, self.env_names.len(), &env_cols, lam_slice)
-            .map_err(to_savvy_err)?;
+        let lp = if clamp {
+            predict_env_link(&evals, self.env_names.len(), &env_cols, lam_slice)
+        } else {
+            predict_env_link_mode(&evals, self.env_names.len(), &env_cols, lam_slice, false)
+        }
+        .map_err(to_savvy_err)?;
         Ok(OwnedRealSexp::try_from_slice(&lp)?.into())
     }
 
@@ -275,6 +230,28 @@ impl XMaxentSpace {
         let _ = out.set_name_and_value(1, "mod_var", OwnedIntegerSexp::try_from_slice(&res.mod_var)?);
         let _ = out.set_name_and_value(2, "clamp", OwnedRealSexp::try_from_slice(&res.clamp_mag)?);
         Ok(out.into())
+    }
+
+    pub fn mess_weighted(&self, newdata: ListSexp, weights: RealSexp) -> savvy::Result<Sexp> {
+        crate::mop_ffi::space_mess_weighted(self, newdata, weights)
+    }
+
+    pub fn model_var_weights(&self, lambdas: RealSexp) -> savvy::Result<Sexp> {
+        let lam_slice = if lambdas.is_empty() {
+            self.space.lambdas_slice()
+        } else {
+            lambdas.as_slice()
+        };
+        let all_rows: Vec<usize> = (0..self.space.num_points()).collect();
+        let (w, _) = compute_model_var_weights(
+            &self.meta,
+            &self.train_env,
+            &self.is_categorical,
+            lam_slice,
+            &all_rows,
+        )
+        .map_err(to_savvy_err)?;
+        Ok(OwnedRealSexp::try_from_slice(&w)?.into())
     }
 
     pub fn get_lambdas(&self) -> savvy::Result<Sexp> {
@@ -538,42 +515,15 @@ impl XMaxentSpace {
         n_perm: i32,
         seed: i32,
     ) -> savvy::Result<Sexp> {
-        let (env_cols, _) = list_to_env_vecs(env_data)?;
-        let n_pts = env_cols.first().map_or(0, Vec::len);
-        let mut occ = Vec::with_capacity(sample_indices.len());
-        for &v in sample_indices.as_slice() {
-            let idx = usize::try_from(v)
-                .map_err(|_| to_savvy_err("sample_indices must be non-negative"))?;
-            if idx >= n_pts {
-                return Err(to_savvy_err("sample_indices element out of bounds"));
-            }
-            occ.push(idx);
-        }
-        let lam_slice = if lambdas.is_empty() {
-            self.space.lambdas_slice()
-        } else {
-            lambdas.as_slice()
-        };
-        let bw_opt = if bias_weights.is_empty() {
-            None
-        } else {
-            Some(bias_weights.as_slice())
-        };
-        let evals: Vec<_> = self.meta.iter().map(|m| m.eval.clone()).collect();
-        let seed_u64 = u64::try_from(seed)
-            .map_err(|_| to_savvy_err("seed must be a non-negative integer"))?;
-        let rows = compute_predictive_importance(
-            &evals,
-            &self.env_names,
-            &env_cols,
-            &occ,
-            lam_slice,
-            bw_opt,
-            n_perm.max(1) as usize,
-            seed_u64,
+        space_predictive_importance(
+            self,
+            env_data,
+            sample_indices,
+            lambdas,
+            bias_weights,
+            n_perm,
+            seed,
         )
-        .map_err(to_savvy_err)?;
-        importance_to_sexp(&rows)
     }
 
     pub fn bilevel_sensitivity(
@@ -749,6 +699,47 @@ impl XMaxentSpace {
 
     pub fn score_self_aoa(&self, aoa: &crate::aoa_ffi::XMaxentAoa) -> savvy::Result<Sexp> {
         crate::aoa_ffi::score_space_aoa(self, aoa)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_mop(
+        &self,
+        prop: f64,
+        metric: &str,
+        shrinkage: f64,
+        weights: RealSexp,
+        folds: IntegerSexp,
+        coords_lon: RealSexp,
+        coords_lat: RealSexp,
+        lonlat: bool,
+        k_folds: i32,
+        reference: &str,
+        threshold_method: &str,
+        threshold_prob: f64,
+        max_ref: i32,
+        seed: i32,
+    ) -> savvy::Result<crate::mop_ffi::XMaxentMop> {
+        crate::mop_ffi::build_space_mop(
+            self,
+            prop,
+            metric,
+            shrinkage,
+            weights,
+            folds,
+            coords_lon,
+            coords_lat,
+            lonlat,
+            k_folds,
+            reference,
+            threshold_method,
+            threshold_prob,
+            max_ref,
+            seed,
+        )
+    }
+
+    pub fn score_self_mop(&self, mop: &crate::mop_ffi::XMaxentMop) -> savvy::Result<Sexp> {
+        crate::mop_ffi::score_space_mop(self, mop)
     }
 }
 
