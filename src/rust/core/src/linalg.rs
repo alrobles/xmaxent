@@ -2,10 +2,9 @@
 //! SPD Cholesky, Preconditioned Conjugate Gradient (PCG), and symmetric Jacobi
 //! eigendecomposition for Fisher information rank and pseudoinverse.
 
-/// Solve `A x = b` for symmetric positive-definite `A` (column-major `k x k`).
-/// Adds tiny progressive diagonal ridge only if `A` is numerically semi-definite.
-pub fn cholesky_solve_spd(a: &[f64], b: &[f64]) -> Result<Vec<f64>, String> {
-    let k = b.len();
+/// Compute the lower-triangular Cholesky factor `L` (`A = L L^T`, column-major `k x k`)
+/// for symmetric positive-definite `A`, adding progressive diagonal jitter only if needed.
+pub fn cholesky_factor_spd(a: &[f64], k: usize) -> Result<Vec<f64>, String> {
     if a.len() != k * k {
         return Err(format!("Expected {}x{} matrix, got {}", k, k, a.len()));
     }
@@ -49,13 +48,45 @@ pub fn cholesky_solve_spd(a: &[f64], b: &[f64]) -> Result<Vec<f64>, String> {
             }
         }
         if ok {
-            let sol = cholesky_backsub(&l, b, k);
-            if sol.iter().all(|v| v.is_finite()) {
-                return Ok(sol);
-            }
+            return Ok(l);
         }
     }
     Err("Cholesky factorization failed even with diagonal ridge".to_string())
+}
+
+/// Compute `||L^{-1} b||_2^2 = b^T A^{-1} b` (squared Mahalanobis norm) via forward substitution.
+pub fn cholesky_forward_norm_sq(l: &[f64], b: &[f64], k: usize) -> f64 {
+    if k == 0 {
+        return 0.0;
+    }
+    let mut y = vec![0.0_f64; k];
+    let mut norm_sq = 0.0_f64;
+    for i in 0..k {
+        let mut s = b[i];
+        for p in 0..i {
+            s -= l[p * k + i] * y[p];
+        }
+        let yi = s / l[i * k + i];
+        y[i] = yi;
+        norm_sq += yi * yi;
+    }
+    norm_sq
+}
+
+/// Solve `A x = b` for symmetric positive-definite `A` (column-major `k x k`).
+/// Adds tiny progressive diagonal ridge only if `A` is numerically semi-definite.
+pub fn cholesky_solve_spd(a: &[f64], b: &[f64]) -> Result<Vec<f64>, String> {
+    let k = b.len();
+    if k == 0 {
+        return Ok(Vec::new());
+    }
+    let l = cholesky_factor_spd(a, k)?;
+    let sol = cholesky_backsub(&l, b, k);
+    if sol.iter().all(|v| v.is_finite()) {
+        Ok(sol)
+    } else {
+        Err("Cholesky back-substitution produced non-finite values".to_string())
+    }
 }
 
 fn cholesky_backsub(l: &[f64], b: &[f64], k: usize) -> Vec<f64> {

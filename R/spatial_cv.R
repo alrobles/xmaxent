@@ -65,12 +65,14 @@
 
 .fit_eval_fold <- function(
     env_df, occ_1based, train_idx, test_idx, types, beta_mult, bias_weights,
-    optimizer, scale_env, penalty, n_hinges, n_splines, max_iter, ...) {
+    optimizer, scale_env, penalty, n_hinges, n_splines, max_iter,
+    blocks = NULL, ...) {
   occ_train <- match(occ_1based[occ_1based %in% train_idx], train_idx) - 1L
   occ_test <- match(occ_1based[occ_1based %in% test_idx], test_idx) - 1L
   if (length(occ_train) == 0L || length(occ_test) == 0L) {
     return(list(converged = FALSE, test_loglik = NA_real_, test_loglik_mean = NA_real_,
-                null_loglik_mean = NA_real_, gain_over_null = NA_real_, test_auc = NA_real_))
+                null_loglik_mean = NA_real_, gain_over_null = NA_real_, test_auc = NA_real_,
+                frac_in_aoa = NA_real_, mean_di = NA_real_))
   }
   bw_tr <- if (is.null(bias_weights)) NULL else bias_weights[train_idx]
   bw_te <- if (is.null(bias_weights)) NULL else bias_weights[test_idx]
@@ -85,13 +87,21 @@
   )
   if (!isTRUE(fit$converged)) {
     return(list(converged = FALSE, test_loglik = NA_real_, test_loglik_mean = NA_real_,
-                null_loglik_mean = NA_real_, gain_over_null = NA_real_, test_auc = NA_real_))
+                null_loglik_mean = NA_real_, gain_over_null = NA_real_, test_auc = NA_real_,
+                frac_in_aoa = NA_real_, mean_di = NA_real_))
   }
   ev <- xmaxent_heldout_loglik(sp, env_df[test_idx, , drop = FALSE], occ_test, fit = fit, bias_weights = bw_te)
   log_w <- if (is.null(bw_te)) rep(0, length(test_idx)) else log(bw_te)
   m_w <- max(log_w)
   null_mean <- mean(log_w[occ_test + 1L]) - (m_w + log(sum(exp(log_w - m_w))))
   eta_te <- xmaxent_predict(sp, env_df[test_idx, , drop = FALSE], fit = fit, type = "link")
+  aoa_metrics <- if (length(train_idx) >= 4L) {
+    tr_folds <- if (!is.null(blocks) && length(unique(blocks[train_idx])) >= 2L) blocks[train_idx] else NULL
+    aoa_te <- xmaxent_aoa(sp, env_df[test_idx, , drop = FALSE], fit = fit, folds = tr_folds)
+    list(frac = mean(aoa_te$aoa, na.rm = TRUE), mean_di = mean(aoa_te$di, na.rm = TRUE))
+  } else {
+    list(frac = NA_real_, mean_di = NA_real_)
+  }
   list(
     converged = TRUE,
     test_loglik = ev$loglik,
@@ -99,6 +109,8 @@
     null_loglik_mean = null_mean,
     gain_over_null = ev$mean_log_score - null_mean,
     test_auc = .wilcoxon_auc(eta_te[occ_test + 1L], eta_te),
+    frac_in_aoa = aoa_metrics$frac,
+    mean_di = aoa_metrics$mean_di,
     lambdas = fit$lambdas
   )
 }
@@ -233,7 +245,8 @@ xmaxent_spatial_cv <- function(
           in_tr <- .train_cells_for_block(train_idx, blocks, inner_ids[ii], buffer, min_dist)
           ev_in <- .fit_eval_fold(
             env_df, occ_1, in_tr, in_te, types, b_val, bias_weights,
-            optimizer, scale_env, penalty, n_hinges, n_splines, max_iter, ...
+            optimizer, scale_env, penalty, n_hinges, n_splines, max_iter,
+            blocks = blocks, ...
           )
           if (!isTRUE(ev_in$converged)) { ok_all <- FALSE; break }
           inner_sc[ii] <- ev_in$test_loglik_mean
@@ -249,7 +262,8 @@ xmaxent_spatial_cv <- function(
     sel_beta <- grid$beta[best_idx]
     res <- .fit_eval_fold(
       env_df, occ_1, train_idx, test_idx, feature_sets[[sel_fs]], sel_beta, bias_weights,
-      optimizer, scale_env, penalty, n_hinges, n_splines, max_iter, ...
+      optimizer, scale_env, penalty, n_hinges, n_splines, max_iter,
+      blocks = blocks, ...
     )
     lambdas_out[[fi]] <- res$lambdas
     row_df <- data.frame(
@@ -267,6 +281,8 @@ xmaxent_spatial_cv <- function(
       null_loglik_mean = res$null_loglik_mean,
       gain_over_null = res$gain_over_null,
       test_auc = res$test_auc,
+      frac_in_aoa = res$frac_in_aoa,
+      mean_di = res$mean_di,
       stringsAsFactors = FALSE
     )
     if (isTRUE(include_buffer_col)) {
@@ -361,6 +377,8 @@ xmaxent_transfer_distance <- function(
     buffer = buffers,
     mean_gain_over_null = vapply(runs, `[[`, numeric(1), "mean_gain_over_null"),
     mean_test_auc = vapply(runs, function(r) mean(r$folds$test_auc, na.rm = TRUE), numeric(1)),
+    mean_frac_in_aoa = vapply(runs, function(r) mean(r$folds$frac_in_aoa, na.rm = TRUE), numeric(1)),
+    mean_di = vapply(runs, function(r) mean(r$folds$mean_di, na.rm = TRUE), numeric(1)),
     stringsAsFactors = FALSE
   )
   list(

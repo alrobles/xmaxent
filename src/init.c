@@ -44,8 +44,23 @@ SEXP savvy_ffi_evaluate_predictions__impl(SEXP c_arg__presence, SEXP c_arg__back
     return handle_result(res);
 }
 
+SEXP savvy_ffi_spatial_folds__impl(SEXP c_arg__lon, SEXP c_arg__lat, SEXP c_arg__lonlat, SEXP c_arg__k, SEXP c_arg__seed) {
+    SEXP res = savvy_ffi_spatial_folds__ffi(c_arg__lon, c_arg__lat, c_arg__lonlat, c_arg__k, c_arg__seed);
+    return handle_result(res);
+}
+
 SEXP savvy_xmaxent_lkj_cor_ffi__impl(SEXP c_arg__dim, SEXP c_arg__eta, SEXP c_arg__onion, SEXP c_arg__seed) {
     SEXP res = savvy_xmaxent_lkj_cor_ffi__ffi(c_arg__dim, c_arg__eta, c_arg__onion, c_arg__seed);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentAoa_info__impl(SEXP self__) {
+    SEXP res = savvy_XMaxentAoa_info__ffi(self__);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentAoa_score__impl(SEXP self__, SEXP c_arg__newdata) {
+    SEXP res = savvy_XMaxentAoa_score__ffi(self__, c_arg__newdata);
     return handle_result(res);
 }
 
@@ -61,6 +76,11 @@ SEXP savvy_XMaxentSpace_beta_max__impl(SEXP self__, SEXP c_arg__min_deviation, S
 
 SEXP savvy_XMaxentSpace_bilevel_sensitivity__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__fixed_at_zero, SEXP c_arg__precondition, SEXP c_arg__alpha, SEXP c_arg__java_schedule) {
     SEXP res = savvy_XMaxentSpace_bilevel_sensitivity__ffi(self__, c_arg__lambdas, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__smoothing_eps, c_arg__fixed_at_zero, c_arg__precondition, c_arg__alpha, c_arg__java_schedule);
+    return handle_result(res);
+}
+
+SEXP savvy_XMaxentSpace_build_aoa__impl(SEXP self__, SEXP c_arg__lambdas, SEXP c_arg__weights_mode, SEXP c_arg__custom_weights, SEXP c_arg__folds, SEXP c_arg__coords_lon, SEXP c_arg__coords_lat, SEXP c_arg__lonlat, SEXP c_arg__buffer, SEXP c_arg__k_folds, SEXP c_arg__reference, SEXP c_arg__threshold_method, SEXP c_arg__threshold_prob, SEXP c_arg__nt2_prob, SEXP c_arg__max_ref, SEXP c_arg__seed) {
+    SEXP res = savvy_XMaxentSpace_build_aoa__ffi(self__, c_arg__lambdas, c_arg__weights_mode, c_arg__custom_weights, c_arg__folds, c_arg__coords_lon, c_arg__coords_lat, c_arg__lonlat, c_arg__buffer, c_arg__k_folds, c_arg__reference, c_arg__threshold_method, c_arg__threshold_prob, c_arg__nt2_prob, c_arg__max_ref, c_arg__seed);
     return handle_result(res);
 }
 
@@ -129,6 +149,11 @@ SEXP savvy_XMaxentSpace_relaxed_refit__impl(SEXP self__, SEXP c_arg__lambdas_ini
     return handle_result(res);
 }
 
+SEXP savvy_XMaxentSpace_score_self_aoa__impl(SEXP self__, SEXP c_arg__aoa) {
+    SEXP res = savvy_XMaxentSpace_score_self_aoa__ffi(self__, c_arg__aoa);
+    return handle_result(res);
+}
+
 SEXP savvy_XMaxentSpace_set_lambdas__impl(SEXP self__, SEXP c_arg__lambdas) {
     SEXP res = savvy_XMaxentSpace_set_lambdas__ffi(self__, c_arg__lambdas);
     return handle_result(res);
@@ -147,10 +172,14 @@ SEXP savvy_XMaxentSpace_write_lambdas__impl(SEXP self__, SEXP c_arg__path, SEXP 
 
 static const R_CallMethodDef CallEntries[] = {
     {"savvy_ffi_evaluate_predictions__impl", (DL_FUNC) &savvy_ffi_evaluate_predictions__impl, 5},
+    {"savvy_ffi_spatial_folds__impl", (DL_FUNC) &savvy_ffi_spatial_folds__impl, 5},
     {"savvy_xmaxent_lkj_cor_ffi__impl", (DL_FUNC) &savvy_xmaxent_lkj_cor_ffi__impl, 4},
+    {"savvy_XMaxentAoa_info__impl", (DL_FUNC) &savvy_XMaxentAoa_info__impl, 1},
+    {"savvy_XMaxentAoa_score__impl", (DL_FUNC) &savvy_XMaxentAoa_score__impl, 2},
     {"savvy_XMaxentSpace_benchmark_solvers__impl", (DL_FUNC) &savvy_XMaxentSpace_benchmark_solvers__impl, 21},
     {"savvy_XMaxentSpace_beta_max__impl", (DL_FUNC) &savvy_XMaxentSpace_beta_max__impl, 6},
     {"savvy_XMaxentSpace_bilevel_sensitivity__impl", (DL_FUNC) &savvy_XMaxentSpace_bilevel_sensitivity__impl, 9},
+    {"savvy_XMaxentSpace_build_aoa__impl", (DL_FUNC) &savvy_XMaxentSpace_build_aoa__impl, 16},
     {"savvy_XMaxentSpace_calibration_stats__impl", (DL_FUNC) &savvy_XMaxentSpace_calibration_stats__impl, 2},
     {"savvy_XMaxentSpace_fit_path__impl", (DL_FUNC) &savvy_XMaxentSpace_fit_path__impl, 28},
     {"savvy_XMaxentSpace_from_env__impl", (DL_FUNC) &savvy_XMaxentSpace_from_env__impl, 14},
@@ -164,6 +193,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"savvy_XMaxentSpace_profile_data__impl", (DL_FUNC) &savvy_XMaxentSpace_profile_data__impl, 2},
     {"savvy_XMaxentSpace_read_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_read_lambdas__impl, 2},
     {"savvy_XMaxentSpace_relaxed_refit__impl", (DL_FUNC) &savvy_XMaxentSpace_relaxed_refit__impl, 3},
+    {"savvy_XMaxentSpace_score_self_aoa__impl", (DL_FUNC) &savvy_XMaxentSpace_score_self_aoa__impl, 2},
     {"savvy_XMaxentSpace_set_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_set_lambdas__impl, 2},
     {"savvy_XMaxentSpace_weights__impl", (DL_FUNC) &savvy_XMaxentSpace_weights__impl, 1},
     {"savvy_XMaxentSpace_write_lambdas__impl", (DL_FUNC) &savvy_XMaxentSpace_write_lambdas__impl, 3},

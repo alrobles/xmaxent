@@ -9,10 +9,12 @@ xmaxent_predict_rast(
   x,
   fit = NULL,
   type = c("cloglog", "link", "raw", "logistic"),
-  output = c("prediction", "mess", "clamp"),
+  output = c("prediction", "mess", "clamp", "aoa", "di", "lpd", "nt1", "nt2", "regime"),
   filename = "",
   overwrite = TRUE,
-  chunk_rows = 256L
+  chunk_rows = 256L,
+  aoa = NULL,
+  mask_aoa = FALSE
 )
 }
 \arguments{
@@ -24,13 +26,19 @@ xmaxent_predict_rast(
 
 \item{type}{Prediction scale when \code{output = "prediction"}: \code{"cloglog"}, \code{"link"}, \code{"raw"}, \code{"logistic"}.}
 
-\item{output}{Layer to compute: \code{"prediction"} (default), \code{"mess"}, or \code{"clamp"}.}
+\item{output}{Layer to compute: \code{"prediction"} (default), \code{"mess"}, \code{"clamp"},
+\code{"aoa"}, \code{"di"}, \code{"lpd"}, \code{"nt1"}, \code{"nt2"}, or \code{"regime"}.}
 
 \item{filename}{Optional output raster filename (default \code{""} for in-memory \code{SpatRaster}).}
 
 \item{overwrite}{Logical; overwrite existing \code{filename} (default \code{TRUE}).}
 
 \item{chunk_rows}{Number of raster rows per streaming chunk (default \code{256L}).}
+
+\item{aoa}{Optional pre-calibrated \code{"xmaxent_aoa"} object from \code{\link[=xmaxent_aoa]{xmaxent_aoa()}}.}
+
+\item{mask_aoa}{Logical; when \code{output = "prediction"} and \code{mask_aoa = TRUE},
+masks cells outside AOA to \code{NA} (default \code{FALSE}).}
 }
 \value{
 A single-layer \code{terra::SpatRaster}.

@@ -5,7 +5,7 @@ bibentry(
   title   = "xmaxentrust: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)",
   author  = person(given = "Angel Luis", family = "Robles Fernandez"),
   year    = "2026",
-  note    = "R package version 0.3.1",
+  note    = "R package version 0.4.0",
   url     = "https://github.com/alrobles/xmaxentrust"
 )
 

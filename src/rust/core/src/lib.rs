@@ -4,6 +4,7 @@
 //! regularization path, and multi-solver benchmarking engine.
 
 pub mod anderson;
+pub mod aoa;
 pub mod benchmark;
 pub mod dispatch;
 pub mod feature_gen;
@@ -18,9 +19,14 @@ pub mod predict;
 pub mod proximal;
 pub mod refit;
 pub mod smooth_zero;
+pub mod spatial_folds;
 pub mod splines;
 pub mod vine_lkj;
 
+pub use aoa::{
+    AoaConfig, AoaModel, AoaScoreResult, AoaThresholdMethod, compute_model_var_weights,
+};
+pub use spatial_folds::compute_spatial_folds;
 pub use benchmark::{SolverBenchmarkRow, benchmark_all_solvers};
 pub use feature_gen::{
     ExtendedFeatureMeta, ExtendedFeatureSpec, GeneratedFeatures, generate_extended_features,

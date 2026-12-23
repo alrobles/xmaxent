@@ -43,8 +43,52 @@ NULL
 }
 
 
+`ffi_spatial_folds` <- function(`lon`, `lat`, `lonlat`, `k`, `seed`) {
+  .Call(savvy_ffi_spatial_folds__impl, `lon`, `lat`, `lonlat`, `k`, `seed`)
+}
+
+
 `xmaxent_lkj_cor_ffi` <- function(`dim`, `eta`, `onion`, `seed`) {
   .Call(savvy_xmaxent_lkj_cor_ffi__impl, `dim`, `eta`, `onion`, `seed`)
+}
+
+### wrapper functions for XMaxentAoa
+
+`XMaxentAoa_info` <- function(self) {
+  function() {
+    .Call(savvy_XMaxentAoa_info__impl, `self`)
+  }
+}
+
+`XMaxentAoa_score` <- function(self) {
+  function(`newdata`) {
+    .Call(savvy_XMaxentAoa_score__impl, `self`, `newdata`)
+  }
+}
+
+`.savvy_wrap_XMaxentAoa` <- function(ptr) {
+  e <- new.env(parent = emptyenv())
+  e$.ptr <- ptr
+  e$`info` <- `XMaxentAoa_info`(ptr)
+  e$`score` <- `XMaxentAoa_score`(ptr)
+
+  class(e) <- c("xmaxentrust::XMaxentAoa", "XMaxentAoa", "savvy_xmaxentrust__sealed")
+  e
+}
+
+
+
+`XMaxentAoa` <- new.env(parent = emptyenv())
+
+### associated functions for XMaxentAoa
+
+
+
+class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__sealed")
+
+#' @export
+`print.xmaxentrust::XMaxentAoa__bundle` <- function(x, ...) {
+  cat('xmaxentrust::XMaxentAoa\n')
 }
 
 ### wrapper functions for XMaxentSpace
@@ -64,6 +108,12 @@ NULL
 `XMaxentSpace_bilevel_sensitivity` <- function(self) {
   function(`lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`, `precondition`, `alpha`, `java_schedule`) {
     .Call(savvy_XMaxentSpace_bilevel_sensitivity__impl, `self`, `lambdas`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `fixed_at_zero`, `precondition`, `alpha`, `java_schedule`)
+  }
+}
+
+`XMaxentSpace_build_aoa` <- function(self) {
+  function(`lambdas`, `weights_mode`, `custom_weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `buffer`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `nt2_prob`, `max_ref`, `seed`) {
+    .savvy_wrap_XMaxentAoa(.Call(savvy_XMaxentSpace_build_aoa__impl, `self`, `lambdas`, `weights_mode`, `custom_weights`, `folds`, `coords_lon`, `coords_lat`, `lonlat`, `buffer`, `k_folds`, `reference`, `threshold_method`, `threshold_prob`, `nt2_prob`, `max_ref`, `seed`))
   }
 }
 
@@ -139,6 +189,13 @@ NULL
   }
 }
 
+`XMaxentSpace_score_self_aoa` <- function(self) {
+  function(`aoa`) {
+    `aoa` <- .savvy_extract_ptr(`aoa`, "xmaxentrust::XMaxentAoa")
+    .Call(savvy_XMaxentSpace_score_self_aoa__impl, `self`, `aoa`)
+  }
+}
+
 `XMaxentSpace_set_lambdas` <- function(self) {
   function(`lambdas`) {
     invisible(.Call(savvy_XMaxentSpace_set_lambdas__impl, `self`, `lambdas`))
@@ -163,6 +220,7 @@ NULL
   e$`benchmark_solvers` <- `XMaxentSpace_benchmark_solvers`(ptr)
   e$`beta_max` <- `XMaxentSpace_beta_max`(ptr)
   e$`bilevel_sensitivity` <- `XMaxentSpace_bilevel_sensitivity`(ptr)
+  e$`build_aoa` <- `XMaxentSpace_build_aoa`(ptr)
   e$`calibration_stats` <- `XMaxentSpace_calibration_stats`(ptr)
   e$`fit_path` <- `XMaxentSpace_fit_path`(ptr)
   e$`get_lambdas` <- `XMaxentSpace_get_lambdas`(ptr)
@@ -175,6 +233,7 @@ NULL
   e$`profile_data` <- `XMaxentSpace_profile_data`(ptr)
   e$`read_lambdas` <- `XMaxentSpace_read_lambdas`(ptr)
   e$`relaxed_refit` <- `XMaxentSpace_relaxed_refit`(ptr)
+  e$`score_self_aoa` <- `XMaxentSpace_score_self_aoa`(ptr)
   e$`set_lambdas` <- `XMaxentSpace_set_lambdas`(ptr)
   e$`weights` <- `XMaxentSpace_weights`(ptr)
   e$`write_lambdas` <- `XMaxentSpace_write_lambdas`(ptr)

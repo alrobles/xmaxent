@@ -69,7 +69,11 @@
 #' @param type Prediction scale: `"link"` (default), `"raw"`, `"cloglog"`, or `"logistic"`.
 #' @param prevalence Prior species prevalence in `(0, 1)` used when
 #'   `type = "logistic"` (default `0.5`).
-#' @return Numeric vector of length `nrow(newdata)` (`NA_real_` on non-finite rows).
+#' @param aoa Optional pre-calibrated `"xmaxent_aoa"` object from [xmaxent_aoa()].
+#' @param mask_aoa Logical; if `TRUE`, sets predictions outside the Area of
+#'   Applicability (`!aoa`) to `NA_real_` (default `FALSE`).
+#' @return Numeric vector of length `nrow(newdata)` (`NA_real_` on non-finite
+#'   rows or outside AOA when `mask_aoa = TRUE`).
 #' @export
 #' @examples
 #' env <- list(bio1 = seq(0, 1, length.out = 30))
@@ -82,7 +86,9 @@ xmaxent_predict <- function(
     newdata,
     fit = NULL,
     type = c("link", "raw", "cloglog", "logistic"),
-    prevalence = 0.5) {
+    prevalence = 0.5,
+    aoa = NULL,
+    mask_aoa = FALSE) {
   type <- match.arg(type)
   if (!is.numeric(prevalence) || length(prevalence) != 1L || !is.finite(prevalence) ||
       prevalence <= 0 || prevalence >= 1) {
@@ -92,29 +98,37 @@ xmaxent_predict <- function(
   cols <- .normalize_newdata(newdata, inf$env_names, attr(space, "factor_levels", exact = TRUE))
   lam <- .extract_lambdas_arg(fit, inf$num_features)
   eta <- space$predict_link(cols, lam)
-  if (type == "link") {
-    return(eta)
-  }
-  fin <- is.finite(eta)
-  if (!any(fin)) {
-    return(eta)
-  }
-  if (is.list(fit) && !is.null(fit$log_normalizer) && !is.null(fit$entropy) &&
-      is.finite(fit$log_normalizer) && is.finite(fit$entropy)) {
-    log_norm <- fit$log_normalizer
-    ent <- fit$entropy
+  out <- if (type == "link") {
+    eta
   } else {
-    cal <- space$calibration_stats(lam)
-    log_norm <- cal$log_normalizer
-    ent <- cal$entropy
+    fin <- is.finite(eta)
+    if (!any(fin)) {
+      eta
+    } else {
+      if (is.list(fit) && !is.null(fit$log_normalizer) && !is.null(fit$entropy) &&
+          is.finite(fit$log_normalizer) && is.finite(fit$entropy)) {
+        log_norm <- fit$log_normalizer
+        ent <- fit$entropy
+      } else {
+        cal <- space$calibration_stats(lam)
+        log_norm <- cal$log_normalizer
+        ent <- cal$entropy
+      }
+      res <- rep(NA_real_, length(eta))
+      if (type == "raw") {
+        res[fin] <- exp(eta[fin] - log_norm)
+      } else if (type == "cloglog") {
+        res[fin] <- 1 - exp(-exp(eta[fin] - log_norm + ent))
+      } else {
+        res[fin] <- stats::plogis(eta[fin] - log_norm + ent + stats::qlogis(prevalence))
+      }
+      res
+    }
   }
-  out <- rep(NA_real_, length(eta))
-  if (type == "raw") {
-    out[fin] <- exp(eta[fin] - log_norm)
-  } else if (type == "cloglog") {
-    out[fin] <- 1 - exp(-exp(eta[fin] - log_norm + ent))
-  } else {
-    out[fin] <- stats::plogis(eta[fin] - log_norm + ent + stats::qlogis(prevalence))
+  if (isTRUE(mask_aoa)) {
+    aoa_sc <- if (inherits(aoa, "xmaxent_aoa")) stats::predict(aoa, cols) else xmaxent_aoa(space, cols, fit = fit)
+    out[is.na(aoa_sc$aoa) | !aoa_sc$aoa] <- NA_real_
+    attr(out, "aoa") <- aoa_sc
   }
   out
 }

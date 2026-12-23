@@ -9,7 +9,9 @@ xmaxent_predict(
   newdata,
   fit = NULL,
   type = c("link", "raw", "cloglog", "logistic"),
-  prevalence = 0.5
+  prevalence = 0.5,
+  aoa = NULL,
+  mask_aoa = FALSE
 )
 }
 \arguments{
@@ -24,9 +26,15 @@ uses the lambdas currently stored on \code{space}.}
 
 \item{prevalence}{Prior species prevalence in \verb{(0, 1)} used when
 \code{type = "logistic"} (default \code{0.5}).}
+
+\item{aoa}{Optional pre-calibrated \code{"xmaxent_aoa"} object from \code{\link[=xmaxent_aoa]{xmaxent_aoa()}}.}
+
+\item{mask_aoa}{Logical; if \code{TRUE}, sets predictions outside the Area of
+Applicability (\code{!aoa}) to \code{NA_real_} (default \code{FALSE}).}
 }
 \value{
-Numeric vector of length \code{nrow(newdata)} (\code{NA_real_} on non-finite rows).
+Numeric vector of length \code{nrow(newdata)} (\code{NA_real_} on non-finite
+rows or outside AOA when \code{mask_aoa = TRUE}).
 }
 \description{
 Evaluates the trained feature transformations (with standard \verb{[0, 1]} clamping

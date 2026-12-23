@@ -19,9 +19,9 @@ use crate::helpers::{
 
 #[savvy]
 pub struct XMaxentSpace {
-    space: FeaturedSpace,
-    meta: Vec<ExtendedFeatureMeta>,
-    env_names: Vec<String>,
+    pub(crate) space: FeaturedSpace,
+    pub(crate) meta: Vec<ExtendedFeatureMeta>,
+    pub(crate) env_names: Vec<String>,
     scale_env: String,
     experiment_key: String,
     null_loglik: f64,
@@ -30,9 +30,10 @@ pub struct XMaxentSpace {
     var_means: Vec<f64>,
     var_medians: Vec<f64>,
     var_modes: Vec<f64>,
-    is_categorical: Vec<bool>,
+    pub(crate) is_categorical: Vec<bool>,
     monotone_dirs: Vec<i8>,
     sorted_env: Vec<Vec<f64>>,
+    pub(crate) train_env: Vec<Vec<f64>>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -149,6 +150,7 @@ impl XMaxentSpace {
             is_categorical,
             monotone_dirs,
             sorted_env: stats.sorted_env,
+            train_env: env_vecs,
         })
     }
 
@@ -704,6 +706,49 @@ impl XMaxentSpace {
 
     pub fn read_lambdas(&mut self, path: &str) -> savvy::Result<Sexp> {
         crate::classic_ffi::read_space_lambdas(&mut self.space, &self.scale_env, &self.meta, path)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_aoa(
+        &self,
+        lambdas: RealSexp,
+        weights_mode: &str,
+        custom_weights: RealSexp,
+        folds: IntegerSexp,
+        coords_lon: RealSexp,
+        coords_lat: RealSexp,
+        lonlat: bool,
+        buffer: f64,
+        k_folds: i32,
+        reference: &str,
+        threshold_method: &str,
+        threshold_prob: f64,
+        nt2_prob: f64,
+        max_ref: i32,
+        seed: i32,
+    ) -> savvy::Result<crate::aoa_ffi::XMaxentAoa> {
+        crate::aoa_ffi::build_space_aoa(
+            self,
+            lambdas,
+            weights_mode,
+            custom_weights,
+            folds,
+            coords_lon,
+            coords_lat,
+            lonlat,
+            buffer,
+            k_folds,
+            reference,
+            threshold_method,
+            threshold_prob,
+            nt2_prob,
+            max_ref,
+            seed,
+        )
+    }
+
+    pub fn score_self_aoa(&self, aoa: &crate::aoa_ffi::XMaxentAoa) -> savvy::Result<Sexp> {
+        crate::aoa_ffi::score_space_aoa(self, aoa)
     }
 }
 

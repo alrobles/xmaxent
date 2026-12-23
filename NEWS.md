@@ -1,3 +1,26 @@
+# xmaxentrust 0.4.0
+
+* **Area of Applicability (AOA) & Formal Interpolation/Extrapolation Delimitation (`aoa.rs`, `R/aoa.R`)**:
+  * Added native pure-Rust `xmaxent_aoa()`, `predict.xmaxent_aoa()`, and
+    `xmaxent_aoa_rast()` implementing Meyer & Pebesma (2021) Dissimilarity Index
+    (`DI`) and Area of Applicability (`AOA`), Schumacher et al. (2024) Local
+    Point Density (`LPD` / `rel_lpd`), and Mesgaran et al. (2014) univariate
+    (`NT1`) and combinatorial (`NT2`) novelty indices.
+  * Formally classifies every target location into 7 regimes:
+    `"interpolation_applicable"`, `"interpolation_gap"`,
+    `"extrapolation_combinatorial_applicable"`,
+    `"extrapolation_combinatorial_outside_aoa"`,
+    `"extrapolation_univariate_applicable"`,
+    `"extrapolation_univariate_outside_aoa"`, and `"novel_category"`.
+  * Added analytical model-informed variable weighting (`weights = "model"`,
+    plus `"equal"`, custom numeric vectors, or `xmaxent_importance()` tables),
+    unit-sphere chord spatial fold partitioning `xmaxent_spatial_folds()`, and
+    transfer skill calibration `xmaxent_aoa_skill()`.
+  * Integrated optional AOA masking (`aoa =`, `mask_aoa = TRUE`) into
+    `xmaxent_predict()` and `xmaxent_predict_rast()`, and added `frac_in_aoa`
+    and `mean_di` diagnostics to `xmaxent_spatial_cv()` and
+    `xmaxent_transfer_distance()`.
+
 # xmaxentrust 0.3.1
 
 * **Numerical & Solver Invariants**:
