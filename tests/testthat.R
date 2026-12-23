@@ -1,4 +1,4 @@
 library(testthat)
-library(xmaxentrust)
+library(xmaxent)
 
-test_check("xmaxentrust")
+test_check("xmaxent")

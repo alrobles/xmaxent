@@ -56,7 +56,7 @@
   as.double(lam)
 }
 
-#' Predict with a Fitted `xmaxentrust` Model on New Environmental Data
+#' Predict with a Fitted `xmaxent` Model on New Environmental Data
 #'
 #' Evaluates the trained feature transformations (with standard `[0, 1]` clamping
 #' outside training bounds) and returns calibrated point-wise linear-predictor

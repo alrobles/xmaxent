@@ -1,5 +1,5 @@
 [package]
-name = "xmaxentrust-core"
+name = "xmaxent-core"
 version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"

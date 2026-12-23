@@ -1,5 +1,5 @@
 test_that("Default xmaxent_fit works on zscore spaces and sequential rejects monotone constraints", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(301)
   env <- data.frame(bio1 = seq(0, 10, length.out = 60), bio2 = rnorm(60))
@@ -18,7 +18,7 @@ test_that("Default xmaxent_fit works on zscore spaces and sequential rejects mon
 })
 
 test_that("Elastic-Net alpha < 1 optimizes identical objective with precondition TRUE vs FALSE", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(302)
   env <- data.frame(
@@ -48,7 +48,7 @@ test_that("Elastic-Net alpha < 1 optimizes identical objective with precondition
 })
 
 test_that("Java schedule groups are permutation-invariant and non-convex LLA certifies true KKT", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(303)
   env1 <- data.frame(
@@ -81,7 +81,7 @@ test_that("Java schedule groups are permutation-invariant and non-convex LLA cer
 })
 
 test_that("Strong-Rule group path certifies Euclidean KKT and smooth pseudo_huber skips L1 null shortcut", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(304)
   env <- data.frame(a = seq(0, 1, length.out = 60), b = sin(seq(0, 4, length.out = 60)))
@@ -105,7 +105,7 @@ test_that("Strong-Rule group path certifies Euclidean KKT and smooth pseudo_hube
 })
 
 test_that("pseudo_huber handles CG-threshold drop without panic and bilevel sensitivity matches FD", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(305)
   env <- as.data.frame(matrix(rnorm(70 * 6), ncol = 6))
@@ -147,7 +147,7 @@ test_that("pseudo_huber handles CG-threshold drop without panic and bilevel sens
 })
 
 test_that("Threshold and hinge predictions clamp out-of-range covariates", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   env <- data.frame(x = seq(0, 10, length.out = 50))
   for (sm in c("zscore", "maxent")) {
@@ -161,7 +161,7 @@ test_that("Threshold and hinge predictions clamp out-of-range covariates", {
 })
 
 test_that("xmaxent_evaluate and xmaxent_ellipsoid_equiv preserve space state and compute finite gain", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(306)
   env <- data.frame(x = seq(0, 1, length.out = 50), y = sin(seq(0, 3, length.out = 50)))
@@ -188,7 +188,7 @@ test_that("xmaxent_evaluate and xmaxent_ellipsoid_equiv preserve space state and
 })
 
 test_that("Ellipsoid extraction is scale-free, coherent under projection, and guards products", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(307)
   env <- xmaxent_virtual_env(n = 600L, k = 2L, means = c(0, 0), sds = c(1e5, 1e5), seed = 307L)
@@ -222,7 +222,7 @@ test_that("Ellipsoid extraction is scale-free, coherent under projection, and gu
 })
 
 test_that("Spatial CV Haversine, response curves with non-syntactic names, and FFI bounds hold", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(308)
   coords <- cbind(lon = c(seq(-10, -8, length.out = 10), seq(-5, -3, length.out = 10), seq(0, 2, length.out = 10)),

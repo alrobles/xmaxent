@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict.R
 \name{xmaxent_predict}
 \alias{xmaxent_predict}
-\title{Predict with a Fitted \code{xmaxentrust} Model on New Environmental Data}
+\title{Predict with a Fitted \code{xmaxent} Model on New Environmental Data}
 \usage{
 xmaxent_predict(
   space,

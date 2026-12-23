@@ -3,7 +3,7 @@ use savvy::{
     IntegerSexp, ListSexp, LogicalSexp, OwnedIntegerSexp, OwnedListSexp, OwnedRealSexp, RealSexp,
     Sexp, StringSexp, savvy,
 };
-use xmaxentrust_core::{
+use xmaxent_core::{
     EnvScaleMode, ExtendedFeatureMeta, ExtendedFeatureSpec, OptimizerKind, OptimizerOptions,
     PenaltyKind, benchmark_all_solvers, bilevel_beta_sensitivity, compute_beta_max,
     compute_experiment_key, compute_mess_and_clamp, compute_model_var_weights,

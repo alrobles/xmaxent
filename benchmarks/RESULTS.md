@@ -1,4 +1,4 @@
-# Real-World SDM Benchmark Results (`xmaxentrust` 0.1.0)
+# Real-World SDM Benchmark Results (`xmaxent` 0.1.0)
 
 - **Platform**: `R version 4.3.3 (2024-02-29)` (`x86_64-pc-linux-gnu`), `OMP_NUM_THREADS=1`
 - **C++17 `xmaxent` available**: `TRUE` | **CRAN `maxentrust` available**: `TRUE`

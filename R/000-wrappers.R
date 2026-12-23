@@ -5,7 +5,7 @@
 #   first, which allows users to override the functions defined here (e.g., a
 #   print() method for an enum).
 
-#' @useDynLib xmaxentrust, .registration = TRUE
+#' @useDynLib xmaxent, .registration = TRUE
 #' @keywords internal
 NULL
 
@@ -26,13 +26,13 @@ NULL
 # Prohibit modifying environments
 
 #' @export
-`$<-.savvy_xmaxentrust__sealed` <- function(x, name, value) {
+`$<-.savvy_xmaxent__sealed` <- function(x, name, value) {
   class <- gsub("__bundle$", "", class(x)[1])
   stop(class, " cannot be modified", call. = FALSE)
 }
 
 #' @export
-`[[<-.savvy_xmaxentrust__sealed` <- function(x, i, value) {
+`[[<-.savvy_xmaxent__sealed` <- function(x, i, value) {
   class <- gsub("__bundle$", "", class(x)[1])
   stop(class, " cannot be modified", call. = FALSE)
 }
@@ -72,7 +72,7 @@ NULL
   e$`info` <- `XMaxentAoa_info`(ptr)
   e$`score` <- `XMaxentAoa_score`(ptr)
 
-  class(e) <- c("xmaxentrust::XMaxentAoa", "XMaxentAoa", "savvy_xmaxentrust__sealed")
+  class(e) <- c("xmaxent::XMaxentAoa", "XMaxentAoa", "savvy_xmaxent__sealed")
   e
 }
 
@@ -84,11 +84,11 @@ NULL
 
 
 
-class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__sealed")
+class(`XMaxentAoa`) <- c("xmaxent::XMaxentAoa__bundle", "savvy_xmaxent__sealed")
 
 #' @export
-`print.xmaxentrust::XMaxentAoa__bundle` <- function(x, ...) {
-  cat('xmaxentrust::XMaxentAoa\n')
+`print.xmaxent::XMaxentAoa__bundle` <- function(x, ...) {
+  cat('xmaxent::XMaxentAoa\n')
 }
 
 ### wrapper functions for XMaxentMop
@@ -111,7 +111,7 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
   e$`info` <- `XMaxentMop_info`(ptr)
   e$`score` <- `XMaxentMop_score`(ptr)
 
-  class(e) <- c("xmaxentrust::XMaxentMop", "XMaxentMop", "savvy_xmaxentrust__sealed")
+  class(e) <- c("xmaxent::XMaxentMop", "XMaxentMop", "savvy_xmaxent__sealed")
   e
 }
 
@@ -123,11 +123,11 @@ class(`XMaxentAoa`) <- c("xmaxentrust::XMaxentAoa__bundle", "savvy_xmaxentrust__
 
 
 
-class(`XMaxentMop`) <- c("xmaxentrust::XMaxentMop__bundle", "savvy_xmaxentrust__sealed")
+class(`XMaxentMop`) <- c("xmaxent::XMaxentMop__bundle", "savvy_xmaxent__sealed")
 
 #' @export
-`print.xmaxentrust::XMaxentMop__bundle` <- function(x, ...) {
-  cat('xmaxentrust::XMaxentMop\n')
+`print.xmaxent::XMaxentMop__bundle` <- function(x, ...) {
+  cat('xmaxent::XMaxentMop\n')
 }
 
 ### wrapper functions for XMaxentSpace
@@ -254,14 +254,14 @@ class(`XMaxentMop`) <- c("xmaxentrust::XMaxentMop__bundle", "savvy_xmaxentrust__
 
 `XMaxentSpace_score_self_aoa` <- function(self) {
   function(`aoa`) {
-    `aoa` <- .savvy_extract_ptr(`aoa`, "xmaxentrust::XMaxentAoa")
+    `aoa` <- .savvy_extract_ptr(`aoa`, "xmaxent::XMaxentAoa")
     .Call(savvy_XMaxentSpace_score_self_aoa__impl, `self`, `aoa`)
   }
 }
 
 `XMaxentSpace_score_self_mop` <- function(self) {
   function(`mop`) {
-    `mop` <- .savvy_extract_ptr(`mop`, "xmaxentrust::XMaxentMop")
+    `mop` <- .savvy_extract_ptr(`mop`, "xmaxent::XMaxentMop")
     .Call(savvy_XMaxentSpace_score_self_mop__impl, `self`, `mop`)
   }
 }
@@ -313,7 +313,7 @@ class(`XMaxentMop`) <- c("xmaxentrust::XMaxentMop__bundle", "savvy_xmaxentrust__
   e$`weights` <- `XMaxentSpace_weights`(ptr)
   e$`write_lambdas` <- `XMaxentSpace_write_lambdas`(ptr)
 
-  class(e) <- c("xmaxentrust::XMaxentSpace", "XMaxentSpace", "savvy_xmaxentrust__sealed")
+  class(e) <- c("xmaxent::XMaxentSpace", "XMaxentSpace", "savvy_xmaxent__sealed")
   e
 }
 
@@ -328,10 +328,10 @@ class(`XMaxentMop`) <- c("xmaxentrust::XMaxentMop__bundle", "savvy_xmaxentrust__
 }
 
 
-class(`XMaxentSpace`) <- c("xmaxentrust::XMaxentSpace__bundle", "savvy_xmaxentrust__sealed")
+class(`XMaxentSpace`) <- c("xmaxent::XMaxentSpace__bundle", "savvy_xmaxent__sealed")
 
 #' @export
-`print.xmaxentrust::XMaxentSpace__bundle` <- function(x, ...) {
-  cat('xmaxentrust::XMaxentSpace\n')
+`print.xmaxent::XMaxentSpace__bundle` <- function(x, ...) {
+  cat('xmaxent::XMaxentSpace\n')
 }
 

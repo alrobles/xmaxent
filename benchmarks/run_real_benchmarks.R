@@ -1,17 +1,17 @@
 #!/usr/bin/env Rscript
 # Real-world SDM performance, parity, and ecological transfer benchmarks
-# for `xmaxentrust` vs C++17 `xmaxent` and pure-Rust `maxentrust`.
+# for `xmaxent` vs C++17 `xmaxent` and pure-Rust `maxentrust`.
 #
 # Usage:
 #   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 RAYON_NUM_THREADS=1 \
 #   R_LIBS_USER=/tmp/rlib_realbench Rscript benchmarks/run_real_benchmarks.R
 
 suppressMessages({
-  library(xmaxentrust)
+  library(xmaxent)
   library(terra)
 })
 
-has_cpp  <- requireNamespace("xmaxent", quietly = TRUE)
+has_cpp  <- requireNamespace("xmaxentcpp", quietly = TRUE)
 has_cran <- requireNamespace("maxentrust", quietly = TRUE)
 
 gh_root <- Sys.getenv("XMAXENT_GITHUB_ROOT", unset = normalizePath("..", mustWork = FALSE))
@@ -147,11 +147,11 @@ bench_dataset <- function(
   cpp_diff <- NA_real_
   if (include_cpp) {
     env_mat <- do.call(cbind, env_list)
-    cpp_ref_feats <- xmaxent::maxent_generate_features(
+    cpp_ref_feats <- xmaxentcpp::maxent_generate_features(
       env_list, types = types, n_hinges = n_hinges, n_thresholds = n_thresholds
     )
-    cpp_ref_fs <- xmaxent::maxent_featured_space(N, occ_idx, cpp_ref_feats)
-    cpp_ref_fit <- xmaxent::maxent_fit(
+    cpp_ref_fs <- xmaxentcpp::maxent_featured_space(N, occ_idx, cpp_ref_feats)
+    cpp_ref_fit <- xmaxentcpp::maxent_fit(
       cpp_ref_fs, optimizer = "newton", gradient_tolerance = 1e-11,
       disable_convergence_test = TRUE, max_iter = 500L
     )
@@ -162,19 +162,19 @@ bench_dataset <- function(
     for (opt in c("newton", "owlqn", "sequential")) {
       run_cpp <- function() {
         t0 <- clock()
-        feats <- xmaxent::maxent_generate_features(
+        feats <- xmaxentcpp::maxent_generate_features(
           env_list, types = types, n_hinges = n_hinges, n_thresholds = n_thresholds
         )
-        fs <- xmaxent::maxent_featured_space(N, occ_idx, feats)
+        fs <- xmaxentcpp::maxent_featured_space(N, occ_idx, feats)
         b_ms <- 1000 * (clock() - t0)
         t1 <- clock()
-        fit <- xmaxent::maxent_fit(fs, optimizer = opt)
+        fit <- xmaxentcpp::maxent_fit(fs, optimizer = opt)
         f_ms <- 1000 * (clock() - t1)
         t2 <- clock()
-        pr <- xmaxent::maxent_predict_env(fs, env_mat)
+        pr <- xmaxentcpp::maxent_predict_env(fs, env_mat)
         p_ms <- 1000 * (clock() - t2)
         stopifnot(length(pr) == N)
-        q_hat <- xmaxent::maxent_model_weights(fs)
+        q_hat <- xmaxentcpp::maxent_model_weights(fs)
         list(build_ms = b_ms, fit_ms = f_ms, pred_ms = p_ms, fit = fit, q_hat = q_hat)
       }
       cat(sprintf("  [cpp17:%s] (reps=%d) ... ", opt, cpp_reps)); flush.console()
@@ -380,7 +380,7 @@ fmt_cv_md <- function(cv_res) {
 # Load Real-World Ecological Landscapes
 # ==============================================================================
 md <- c(
-  sprintf("# Real-World SDM Benchmark Results (`xmaxentrust` %s)", as.character(utils::packageVersion("xmaxentrust"))),
+  sprintf("# Real-World SDM Benchmark Results (`xmaxent` %s)", as.character(utils::packageVersion("xmaxent"))),
   "",
   sprintf("- **Platform**: `%s` (`%s`), `OMP_NUM_THREADS=%s`",
           R.version.string, R.version$platform, Sys.getenv("OMP_NUM_THREADS", "unset")),

@@ -1,8 +1,8 @@
-# xmaxentrust
+# xmaxent
 
 Pure-Rust implementation of extended Maximum Entropy (MaxEnt) species
 distribution modeling consuming `maxentrust` (`src/rust/core`) and `lkj-core`
-with `savvy` R bindings (`#![forbid(unsafe_code)]` in `xmaxentrust-core`).
+with `savvy` R bindings (`#![forbid(unsafe_code)]` in `xmaxent-core`).
 
 ## Features
 

@@ -174,7 +174,7 @@ xmaxent_evaluate <- function(
   )
 }
 
-#' Jackknife Variable-Importance Analysis Across Any `xmaxentrust` Optimizer
+#' Jackknife Variable-Importance Analysis Across Any `xmaxent` Optimizer
 #'
 #' Fits the full `K`-variable model plus leave-one-out (`without`) and
 #' single-variable (`only`) models for each environmental predictor.

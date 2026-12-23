@@ -2,7 +2,7 @@ use savvy::{
     IntegerSexp, ListSexp, OwnedIntegerSexp, OwnedListSexp, OwnedLogicalSexp, OwnedRealSexp,
     OwnedStringSexp, RealSexp, Sexp, savvy,
 };
-use xmaxentrust_core::{AoaThresholdMethod, MopConfig, MopMetric, MopModel, MopScoreResult};
+use xmaxent_core::{AoaThresholdMethod, MopConfig, MopMetric, MopModel, MopScoreResult};
 
 use crate::ffi::XMaxentSpace;
 use crate::helpers::{list_to_env_vecs_allow_na, to_i32, to_savvy_err};
@@ -189,7 +189,7 @@ pub(crate) fn space_mess_weighted(
     } else {
         return Err(to_savvy_err("weights length must match continuous or all variables"));
     };
-    let res = xmaxentrust_core::compute_weighted_mess(&refs_sub, &cols_sub, &w_sub).map_err(to_savvy_err)?;
+    let res = xmaxent_core::compute_weighted_mess(&refs_sub, &cols_sub, &w_sub).map_err(to_savvy_err)?;
     let n = res.mess.len();
     let mut lim = Vec::with_capacity(n);
     for &lv in &res.limiting_var {

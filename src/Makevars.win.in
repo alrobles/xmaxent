@@ -10,8 +10,8 @@ RUSTFLAGS =
 
 TARGET_DIR = $(CURDIR)/rust/target
 LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(subst test,debug,$(subst bench,release,$(PROFILE))))
-STATLIB = $(LIBDIR)/libxmaxentrust.a
-PKG_LIBS = -L$(LIBDIR) -lxmaxentrust -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
+STATLIB = $(LIBDIR)/libxmaxent.a
+PKG_LIBS = -L$(LIBDIR) -lxmaxent -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
 CARGO_LINKER = @CARGO_LINKER@
 

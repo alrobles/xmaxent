@@ -1,12 +1,12 @@
-citHeader("To cite xmaxentrust in publications use:")
+citHeader("To cite xmaxent in publications use:")
 
 bibentry(
   bibtype = "Manual",
-  title   = "xmaxentrust: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)",
+  title   = "xmaxent: Extended Maximum Entropy Species Distribution Modeling",
   author  = person(given = "Angel Luis", family = "Robles Fernandez"),
   year    = "2026",
   note    = "R package version 0.5.0",
-  url     = "https://github.com/alrobles/xmaxentrust"
+  url     = "https://github.com/alrobles/xmaxent"
 )
 
 bibentry(

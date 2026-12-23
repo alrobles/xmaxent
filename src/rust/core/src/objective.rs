@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use maxentrust::FeaturedSpace;
 
-/// Supported optimization routes in `xmaxentrust`.
+/// Supported optimization routes in `xmaxent`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptimizerKind {
     Sequential,

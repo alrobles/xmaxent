@@ -96,7 +96,7 @@ for (crate_path in crates) {
 
 dir.create("inst", showWarnings = FALSE)
 writeLines(
-  c("Authors of vendored Rust crates included in xmaxentrust:", "", entries),
+  c("Authors of vendored Rust crates included in xmaxent:", "", entries),
   "inst/AUTHORS",
   useBytes = TRUE
 )

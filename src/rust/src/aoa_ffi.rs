@@ -2,7 +2,7 @@ use savvy::{
     IntegerSexp, ListSexp, OwnedIntegerSexp, OwnedListSexp, OwnedRealSexp, OwnedStringSexp,
     RealSexp, Sexp, savvy,
 };
-use xmaxentrust_core::{
+use xmaxent_core::{
     AoaConfig, AoaModel, AoaScoreResult, AoaThresholdMethod, compute_spatial_folds,
 };
 

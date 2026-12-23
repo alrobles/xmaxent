@@ -5,7 +5,7 @@ use std::io::{BufWriter, Write};
 use maxentrust::java_compat::match_java_lambda_row;
 use maxentrust::{Feature, FeaturedSpace, ModelEvaluation};
 use savvy::{OwnedListSexp, OwnedRealSexp, RealSexp, Sexp, savvy};
-use xmaxentrust_core::{ExtendedFeatureEval, ExtendedFeatureMeta};
+use xmaxent_core::{ExtendedFeatureEval, ExtendedFeatureMeta};
 
 use crate::helpers::to_savvy_err;
 

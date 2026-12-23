@@ -41,7 +41,7 @@
   list(values = v, levels = NULL)
 }
 
-#' List Available Analytical-Gradient Optimizers in `xmaxentrust`
+#' List Available Analytical-Gradient Optimizers in `xmaxent`
 #'
 #' @return Character vector of supported optimizer backend names.
 #' @export

@@ -1,4 +1,4 @@
-# xmaxentrust 0.5.0
+# xmaxent 0.5.0
 
 * **Surpassing `MESS` and `MOP` (`mop.rs`, `R/mop.R`, `R/predict.R`, `R/diagnostics.R`, `R/raster.R`)**:
   * Added `clamp = FALSE` unclamped prediction mode to `xmaxent_predict()` and
@@ -20,7 +20,7 @@
     (`"safe"`, `"borderline_clamped"`, `"outlier_island"`, `"diffuse_edge"`,
     `"extrapolated_unsafe"`).
 
-# xmaxentrust 0.4.0
+# xmaxent 0.4.0
 
 * **Area of Applicability (AOA) & Formal Interpolation/Extrapolation Delimitation (`aoa.rs`, `R/aoa.R`)**:
   * Added native pure-Rust `xmaxent_aoa()`, `predict.xmaxent_aoa()`, and
@@ -43,7 +43,7 @@
     and `mean_di` diagnostics to `xmaxent_spatial_cv()` and
     `xmaxent_transfer_distance()`.
 
-# xmaxentrust 0.3.1
+# xmaxent 0.3.1
 
 * **Numerical & Solver Invariants**:
   * Fixed Elastic-Net `ridge_diag` scaling under `precondition = TRUE` so
@@ -77,7 +77,7 @@
   * Disabled default `rayon` feature on `maxentrust` for CRAN thread hygiene and
     made `tools/vendor.R` deterministic against `Cargo.lock` by default.
 
-# xmaxentrust 0.3.0
+# xmaxent 0.3.0
 
 * **Classic MaxEnt Superset (`classic.R`)**:
   * Added `xmaxent_classic()`, `xmaxent_evaluate()` (AUC, Max-TSS, Max-Kappa,
@@ -97,14 +97,14 @@
     `Group-MCP` / `Group-SCAD` via LLA, Anderson `AA(5)` acceleration on
     `fista_bb`, closed-form `xmaxent_beta_max()`, and Strong-Rule `xmaxent_path()`.
 
-# xmaxentrust 0.2.0
+# xmaxent 0.2.0
 
 * **Phase 2 Diagnostics & C++17 Parity**:
   * Added `xmaxent_niche()`, `xmaxent_profile_likelihood()`,
     `xmaxent_transfer_distance()` (NT1/NT2/Mahalanobis/cosine), and
     `xmaxent_vsp()` virtual species simulation.
 
-# xmaxentrust 0.1.0
+# xmaxent 0.1.0
 
 * Initial pure-Rust implementation of extended MaxEnt optimization routes
   (`lkj_vine`, `newton`, `fista_bb`, `owlqn`, `tmpn_orthant`, `pseudo_huber`,

@@ -1,5 +1,5 @@
 test_that("Classic MaxEnt superset: auto types, java schedule, .lambdas I/O, and jackknife", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
   skip_if_not_installed("maxentrust")
 
   gdir <- system.file("extdata", "golden", "asym", package = "maxentrust")
@@ -35,7 +35,7 @@ test_that("Classic MaxEnt superset: auto types, java schedule, .lambdas I/O, and
 })
 
 test_that("Classic MaxEnt auto types, .lambdas I/O with non-zero bounds, and jackknife work standalone", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   # .lambdas export/import round-trip with non-[0, 1] physical bounds (LQP basis conversion)
   set.seed(11)
@@ -78,7 +78,7 @@ test_that("Classic MaxEnt auto types, .lambdas I/O with non-zero bounds, and jac
 })
 
 test_that("Virtual worlds and virtual response families work (backward-compatible)", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   for (des in c("lkj_gaussian", "uniform", "grid", "spatial_field")) {
     ve <- xmaxent_virtual_env(n = 300L, k = 2L, design = des, nrows = 15L, ncols = 15L, seed = 11L)
@@ -115,7 +115,7 @@ test_that("Virtual worlds and virtual response families work (backward-compatibl
 })
 
 test_that("Exact algebraic bijection between ellipsoids and MaxEnt across all 4 scale_env modes", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(101)
   env <- xmaxent_virtual_env(
@@ -157,7 +157,7 @@ test_that("Exact algebraic bijection between ellipsoids and MaxEnt across all 4 
 })
 
 test_that("Virtual rotated ellipsoid recovery and non-ellipsoidal superiority of smooth_hinge", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(2026)
   env <- xmaxent_virtual_env(n = 1500L, k = 2L, means = c(10, 500), sds = c(3, 120),

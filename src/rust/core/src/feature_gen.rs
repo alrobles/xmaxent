@@ -45,7 +45,7 @@ impl Default for ExtendedFeatureSpec {
     }
 }
 
-/// Per-feature metadata used by `xmaxentrust` optimizers, group-lasso & prediction.
+/// Per-feature metadata used by `xmaxent` optimizers, group-lasso & prediction.
 #[derive(Debug, Clone)]
 pub struct ExtendedFeatureMeta {
     pub name: String,

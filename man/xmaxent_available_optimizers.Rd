@@ -2,7 +2,7 @@
 % Please edit documentation in R/optimizers.R
 \name{xmaxent_available_optimizers}
 \alias{xmaxent_available_optimizers}
-\title{List Available Analytical-Gradient Optimizers in \code{xmaxentrust}}
+\title{List Available Analytical-Gradient Optimizers in \code{xmaxent}}
 \usage{
 xmaxent_available_optimizers()
 }
@@ -10,7 +10,7 @@ xmaxent_available_optimizers()
 Character vector of supported optimizer backend names.
 }
 \description{
-List Available Analytical-Gradient Optimizers in \code{xmaxentrust}
+List Available Analytical-Gradient Optimizers in \code{xmaxent}
 }
 \examples{
 xmaxent_available_optimizers()

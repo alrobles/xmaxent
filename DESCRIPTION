@@ -1,6 +1,6 @@
-Package: xmaxentrust
+Package: xmaxent
 Type: Package
-Title: Extended Maximum Entropy Species Distribution Modeling ('Rust' Implementation)
+Title: Extended Maximum Entropy Species Distribution Modeling
 Version: 0.5.0
 Authors@R: c(
     person(given = "Angel Luis", family = "Robles Fernandez",
@@ -24,8 +24,8 @@ Description: Pure 'Rust' implementation of extended Maximum Entropy (Maxent)
     and Hadamard), Elastic-Net and folded non-convex MCP/SCAD penalties via
     LLA, Strong-Rule regularization paths, profile likelihood, virtual worlds,
     and exact ellipsoidal niche equivalence.
-URL: https://github.com/alrobles/xmaxentrust
-BugReports: https://github.com/alrobles/xmaxentrust/issues
+URL: https://github.com/alrobles/xmaxent
+BugReports: https://github.com/alrobles/xmaxent/issues
 License: GPL (>= 3)
 Depends: R (>= 4.1.0)
 Imports:

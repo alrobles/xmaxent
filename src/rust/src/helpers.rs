@@ -2,7 +2,7 @@ use savvy::{
     ListSexp, LogicalSexp, OwnedIntegerSexp, OwnedListSexp, OwnedLogicalSexp, OwnedRealSexp,
     OwnedStringSexp, Sexp, TypedSexp,
 };
-use xmaxentrust_core::{
+use xmaxent_core::{
     OptimizerResult, PredictiveImportanceRow, RefitResult, RegularizationPathResult,
     SolverBenchmarkRow,
 };
@@ -431,7 +431,7 @@ pub(crate) fn space_predictive_importance(
     let evals: Vec<_> = sp.meta.iter().map(|m| m.eval.clone()).collect();
     let seed_u64 = u64::try_from(seed)
         .map_err(|_| to_savvy_err("seed must be a non-negative integer"))?;
-    let rows = xmaxentrust_core::compute_predictive_importance(
+    let rows = xmaxent_core::compute_predictive_importance(
         &evals,
         &sp.env_names,
         &env_cols,

@@ -20,7 +20,7 @@ if [ -n "${RUSTC_SEMVER}" ]; then
   RUSTC_MAJOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f1)"
   RUSTC_MINOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f2)"
   if [ "${RUSTC_MAJOR}" -lt 1 ] || { [ "${RUSTC_MAJOR}" -eq 1 ] && [ "${RUSTC_MINOR}" -lt 88 ]; }; then
-    echo "ERROR: Found '${RUSTC_VERSION}', but xmaxentrust requires rustc >= 1.88.0." >&2
+    echo "ERROR: Found '${RUSTC_VERSION}', but xmaxent requires rustc >= 1.88.0." >&2
     exit 1
   fi
 fi

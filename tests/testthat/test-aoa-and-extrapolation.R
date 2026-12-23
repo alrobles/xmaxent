@@ -1,5 +1,5 @@
 test_that("xmaxent_spatial_folds builds deterministic chord folds without mutating .Random.seed", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(2026)
   seed_before <- .Random.seed
@@ -20,7 +20,7 @@ test_that("xmaxent_spatial_folds builds deterministic chord folds without mutati
 })
 
 test_that("xmaxent_aoa formally delimits interpolation, gaps, combinatorial, univariate, and novel regimes", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(401)
   n_lobe <- 45L
@@ -82,7 +82,7 @@ test_that("xmaxent_aoa formally delimits interpolation, gaps, combinatorial, uni
 })
 
 test_that("Model-informed weights zero out unused noise predictors and support importance tables", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(402)
   n <- 120L
@@ -107,7 +107,7 @@ test_that("Model-informed weights zero out unused noise predictors and support i
 })
 
 test_that("predict.xmaxent_aoa, mask_aoa, xmaxent_aoa_skill, spatial_cv, and raster streaming work", {
-  skip_if_not_installed("xmaxentrust")
+  skip_if_not_installed("xmaxent")
 
   set.seed(403)
   env <- data.frame(

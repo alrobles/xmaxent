@@ -5,12 +5,12 @@
 #   Rscript benchmarks/run_phase4_cross_benchmark.R
 
 suppressMessages({
-  library(xmaxentrust)
+  library(xmaxent)
   library(maxentrust)
   library(terra)
 })
 
-has_cpp <- requireNamespace("xmaxent", quietly = TRUE)
+has_cpp <- requireNamespace("xmaxentcpp", quietly = TRUE)
 gh_root <- Sys.getenv("XMAXENT_GITHUB_ROOT", unset = normalizePath("..", mustWork = FALSE))
 clock <- function() proc.time()[["elapsed"]]
 
@@ -22,13 +22,13 @@ kl_div <- function(p, q) {
 schoener_d <- function(p, q) 1 - 0.5 * sum(abs(p - q))
 
 md <- c(
-  sprintf("# Phase 4 Cross-Engine & Virtual-Ellipsoid Benchmark (`xmaxentrust` %s)",
-          as.character(utils::packageVersion("xmaxentrust"))),
+  sprintf("# Phase 4 Cross-Engine & Virtual-Ellipsoid Benchmark (`xmaxent` %s)",
+          as.character(utils::packageVersion("xmaxent"))),
   "",
   sprintf("- **Platform**: `%s` (`%s`), `OMP_NUM_THREADS=%s`",
           R.version.string, R.version$platform, Sys.getenv("OMP_NUM_THREADS", "unset")),
-  sprintf("- **Engines**: `xmaxentrust %s` (Rust) | `maxentrust %s` (Rust) | `xmaxent` C++17 (`available=%s`)",
-          as.character(utils::packageVersion("xmaxentrust")),
+  sprintf("- **Engines**: `xmaxent %s` (Rust) | `maxentrust %s` (Rust) | `xmaxent` C++17 (`available=%s`)",
+          as.character(utils::packageVersion("xmaxent")),
           as.character(utils::packageVersion("maxentrust")), has_cpp),
   ""
 )
@@ -48,7 +48,7 @@ g_specs <- list(
   list(name = "LQP",           types = c("linear", "quadratic", "product"), csv = "trajectory_java_lqp.csv")
 )
 md <- c(md, "## 1. Classic Java MaxEnt 3.4.4 Golden Trajectory Parity", "",
-        "| Feature Set | Java 3.4.4 loss | `maxentrust` |dl| | `xmaxentrust:seq` |dl| | `xmaxentrust:newton` |dl| | `xmaxentrust:seq` ms | `xmaxentrust:newton` ms |",
+        "| Feature Set | Java 3.4.4 loss | `maxentrust` |dl| | `xmaxent:seq` |dl| | `xmaxent:newton` |dl| | `xmaxent:seq` ms | `xmaxent:newton` ms |",
         "|---|---:|---:|---:|---:|---:|---:|")
 for (gs in g_specs) {
   trj <- utils::read.csv(file.path(gdir, gs$csv))
@@ -122,12 +122,12 @@ run_head_to_head <- function(title, env_list, occ_idx, types, n_hinges, reps, ru
     if (length(cpp_types) == length(types)) {
       for (opt in c("newton", "owlqn", "sequential")) {
         one_c <- function() {
-          feats <- xmaxent::maxent_generate_features(env_list, types = cpp_types, n_hinges = n_hinges, n_thresholds = 8L)
-          fs <- xmaxent::maxent_featured_space(N, occ_idx, feats)
-          t0 <- clock(); f <- xmaxent::maxent_fit(fs, optimizer = opt); f_ms <- 1000 * (clock() - t0)
-          t1 <- clock(); pr <- xmaxent::maxent_predict_env(fs, env_mat); p_ms <- 1000 * (clock() - t1)
+          feats <- xmaxentcpp::maxent_generate_features(env_list, types = cpp_types, n_hinges = n_hinges, n_thresholds = 8L)
+          fs <- xmaxentcpp::maxent_featured_space(N, occ_idx, feats)
+          t0 <- clock(); f <- xmaxentcpp::maxent_fit(fs, optimizer = opt); f_ms <- 1000 * (clock() - t0)
+          t1 <- clock(); pr <- xmaxentcpp::maxent_predict_env(fs, env_mat); p_ms <- 1000 * (clock() - t1)
           stopifnot(length(pr) == N)
-          list(fit_ms = f_ms, pred_ms = p_ms, fit = f, q = xmaxent::maxent_model_weights(fs))
+          list(fit_ms = f_ms, pred_ms = p_ms, fit = f, q = xmaxentcpp::maxent_model_weights(fs))
         }
         invisible(one_c())
         c_reps <- if (N > 5000L && opt == "sequential") 1L else reps
@@ -202,16 +202,16 @@ e1 <- new.env(); utils::data("example_occ_df", package = "xmaxent", envir = e1)
 occ1 <- as.integer(unique(na.omit(match(terra::cellFromXY(r1, cbind(e1$example_occ_df$long, e1$example_occ_df$lat)), k1))) - 1L)
 
 cfg_1 <- list(
-  list(label = "xmaxentrust:newton",         opt = "newton",       args = list()),
-  list(label = "xmaxentrust:lkj_vine",       opt = "lkj_vine",     args = list(vine_rank = 24L)),
-  list(label = "xmaxentrust:fista_bb_AA5",   opt = "fista_bb",     args = list(anderson_memory = 5L)),
-  list(label = "xmaxentrust:fista_bb_AA0",   opt = "fista_bb",     args = list(anderson_memory = 0L)),
-  list(label = "xmaxentrust:owlqn",          opt = "owlqn",        args = list()),
-  list(label = "xmaxentrust:tmpn_orthant",   opt = "tmpn_orthant", args = list()),
-  list(label = "xmaxentrust:pseudo_huber",   opt = "pseudo_huber", args = list()),
-  list(label = "xmaxentrust:irls_ridge",     opt = "irls_ridge",   args = list()),
-  list(label = "xmaxentrust:hadamard",       opt = "hadamard",     args = list()),
-  list(label = "xmaxentrust:sequential",     opt = "sequential",   args = list())
+  list(label = "xmaxent:newton",         opt = "newton",       args = list()),
+  list(label = "xmaxent:lkj_vine",       opt = "lkj_vine",     args = list(vine_rank = 24L)),
+  list(label = "xmaxent:fista_bb_AA5",   opt = "fista_bb",     args = list(anderson_memory = 5L)),
+  list(label = "xmaxent:fista_bb_AA0",   opt = "fista_bb",     args = list(anderson_memory = 0L)),
+  list(label = "xmaxent:owlqn",          opt = "owlqn",        args = list()),
+  list(label = "xmaxent:tmpn_orthant",   opt = "tmpn_orthant", args = list()),
+  list(label = "xmaxent:pseudo_huber",   opt = "pseudo_huber", args = list()),
+  list(label = "xmaxent:irls_ridge",     opt = "irls_ridge",   args = list()),
+  list(label = "xmaxent:hadamard",       opt = "hadamard",     args = list()),
+  list(label = "xmaxent:sequential",     opt = "sequential",   args = list())
 )
 md <- c(md, "## 2. 3-Engine Real Ecological SDM Head-to-Head", "",
         run_head_to_head("Dataset A: *Abeillia abeillei* (WorldClim BIO1+BIO12, LQH)",
@@ -228,13 +228,13 @@ xy2 <- terra::xyFromCell(b0_crop, k2)
 occ2 <- as.integer(unique(na.omit(match(terra::cellFromXY(b0_crop, cbind(rh$lon, rh$lat)), k2))) - 1L)
 
 cfg_2 <- list(
-  list(label = "xmaxentrust:lkj_vine_k24",   opt = "lkj_vine",     args = list(vine_rank = 24L)),
-  list(label = "xmaxentrust:newton_dense",   opt = "newton",       args = list(cg_switch_threshold = 1024L)),
-  list(label = "xmaxentrust:newton_ref3",    opt = "newton",       args = list(hessian_refresh = 3L, cg_switch_threshold = 1024L)),
-  list(label = "xmaxentrust:owlqn",          opt = "owlqn",        args = list()),
-  list(label = "xmaxentrust:fista_bb_AA5",   opt = "fista_bb",     args = list(anderson_memory = 5L, max_iter = 300L)),
-  list(label = "xmaxentrust:irls_ridge",     opt = "irls_ridge",   args = list()),
-  list(label = "xmaxentrust:sequential",     opt = "sequential",   args = list())
+  list(label = "xmaxent:lkj_vine_k24",   opt = "lkj_vine",     args = list(vine_rank = 24L)),
+  list(label = "xmaxent:newton_dense",   opt = "newton",       args = list(cg_switch_threshold = 1024L)),
+  list(label = "xmaxent:newton_ref3",    opt = "newton",       args = list(hessian_refresh = 3L, cg_switch_threshold = 1024L)),
+  list(label = "xmaxent:owlqn",          opt = "owlqn",        args = list()),
+  list(label = "xmaxent:fista_bb_AA5",   opt = "fista_bb",     args = list(anderson_memory = 5L, max_iter = 300L)),
+  list(label = "xmaxent:irls_ridge",     opt = "irls_ridge",   args = list()),
+  list(label = "xmaxent:sequential",     opt = "sequential",   args = list())
 )
 md <- c(md, run_head_to_head("Dataset B: *Rhipicephalus microplus* (17 WorldClim vars, LQH)",
                              env2, occ2, c("linear", "quadratic", "hinge"), 10L, 2L, cfg_2))
@@ -285,9 +285,9 @@ t0 <- clock(); p_r_nwt <- xmaxent_path(sp_lq_m, betas = betas_20, optimizer = "n
 t1 <- clock(); p_r_lkj <- xmaxent_path(sp_lq_m, betas = betas_20, optimizer = "lkj_vine", vine_rank = 24L, type = "penalized", include_null = FALSE); ms_p_lkj <- 1000 * (clock() - t1)
 ms_p_cpp <- NA_real_; max_ll_diff <- NA_real_
 if (has_cpp) {
-  feats_c <- xmaxent::maxent_generate_features(env2, types = c("linear", "quadratic"), n_hinges = 0L, n_thresholds = 0L)
-  fs_c <- xmaxent::maxent_featured_space(length(k2), occ2, feats_c)
-  t2 <- clock(); p_cpp <- xmaxent::maxent_path(fs_c, betas = betas_20, optimizer = "newton", type = "penalized"); ms_p_cpp <- 1000 * (clock() - t2)
+  feats_c <- xmaxentcpp::maxent_generate_features(env2, types = c("linear", "quadratic"), n_hinges = 0L, n_thresholds = 0L)
+  fs_c <- xmaxentcpp::maxent_featured_space(length(k2), occ2, feats_c)
+  t2 <- clock(); p_cpp <- xmaxentcpp::maxent_path(fs_c, betas = betas_20, optimizer = "newton", type = "penalized"); ms_p_cpp <- 1000 * (clock() - t2)
   max_ll_diff <- max(abs(p_r_nwt$table$loglik - p_cpp$table$loglik))
 }
 
@@ -316,12 +316,12 @@ md <- c(md,
   "### 3D. 20-Point Strong-Rule Path (`beta_max` -> `0.05 * beta_max`, LQ)", "",
   "| Engine | wall ms | speedup vs C++17 | max |loglik_rust - loglik_cpp| |",
   "|---|---:|---:|---:|",
-  sprintf("| `xmaxentrust::xmaxent_path(newton)` | %.1f | %s | %s |",
+  sprintf("| `xmaxent::xmaxent_path(newton)` | %.1f | %s | %s |",
           ms_p_nwt, if (is.na(ms_p_cpp)) "—" else sprintf("%.2fx", ms_p_cpp / ms_p_nwt),
           if (is.na(max_ll_diff)) "—" else sprintf("%.2e", max_ll_diff)),
-  sprintf("| `xmaxentrust::xmaxent_path(lkj_vine)` | %.1f | %s | — |",
+  sprintf("| `xmaxent::xmaxent_path(lkj_vine)` | %.1f | %s | — |",
           ms_p_lkj, if (is.na(ms_p_cpp)) "—" else sprintf("%.2fx", ms_p_cpp / ms_p_lkj)),
-  if (!is.na(ms_p_cpp)) sprintf("| `xmaxent::maxent_path(newton)` (C++17) | %.1f | 1.00x | 0.00e+00 |", ms_p_cpp) else NULL,
+  if (!is.na(ms_p_cpp)) sprintf("| `xmaxentcpp::maxent_path(newton)` (C++17) | %.1f | 1.00x | 0.00e+00 |", ms_p_cpp) else NULL,
   ""
 )
 

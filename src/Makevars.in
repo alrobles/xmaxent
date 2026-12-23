@@ -11,8 +11,8 @@ RUSTFLAGS =
 CARGO_TARGET_DIR ?= $(CURDIR)/rust/target
 TARGET_DIR = $(CARGO_TARGET_DIR)
 LIBDIR = $(TARGET_DIR)/$(TARGET)/$(subst dev,debug,$(subst test,debug,$(subst bench,release,$(PROFILE))))
-STATLIB = $(LIBDIR)/libxmaxentrust.a
-PKG_LIBS = -L$(LIBDIR) -lxmaxentrust
+STATLIB = $(LIBDIR)/libxmaxent.a
+PKG_LIBS = -L$(LIBDIR) -lxmaxent
 
 CARGO_BUILD_ARGS = --jobs $(CARGO_JOBS) --lib --profile $(PROFILE) $(OFFLINE_OPTION) $(PATCH_OVERRIDE) $(FEATURE_FLAGS) --manifest-path=./rust/Cargo.toml --target-dir $(TARGET_DIR)
 

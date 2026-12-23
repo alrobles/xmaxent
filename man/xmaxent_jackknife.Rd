@@ -2,7 +2,7 @@
 % Please edit documentation in R/classic.R
 \name{xmaxent_jackknife}
 \alias{xmaxent_jackknife}
-\title{Jackknife Variable-Importance Analysis Across Any \code{xmaxentrust} Optimizer}
+\title{Jackknife Variable-Importance Analysis Across Any \code{xmaxent} Optimizer}
 \usage{
 xmaxent_jackknife(
   env,

@@ -3,19 +3,19 @@ members = [".", "core"]
 resolver = "2"
 
 [package]
-name = "xmaxentrust-r"
+name = "xmaxent-r"
 version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 publish = false
 
 [lib]
-name = "xmaxentrust"
+name = "xmaxent"
 crate-type = ["staticlib"]
 
 [dependencies]
 savvy = "0.11.0"
-xmaxentrust-core = { path = "./core" }
+xmaxent-core = { path = "./core" }
 maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust", default-features = false }
 lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }
 
