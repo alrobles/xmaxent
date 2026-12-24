@@ -42,3 +42,14 @@ A single-layer \code{terra::SpatRaster}.
 \description{
 Stream \code{xMOP} Diagnostics Over a \code{terra::SpatRaster}
 }
+\examples{
+if (requireNamespace("terra", quietly = TRUE)) {
+  r <- terra::rast(nrows = 4, ncols = 4, nlyrs = 2,
+                   vals = c(seq(-1, 1, length.out = 16),
+                            seq(0, 2, length.out = 16)))
+  names(r) <- c("bio1", "bio2")
+  env <- list(bio1 = seq(-1, 1, length.out = 20), bio2 = seq(0, 2, length.out = 20))
+  sp <- xmaxent_space(env, 5:14, types = "linear")
+  out <- xmaxent_mop_rast(sp, r, output = "mop_di")
+}
+}

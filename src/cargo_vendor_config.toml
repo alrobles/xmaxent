@@ -1,5 +1,13 @@
 [source.crates-io]
 replace-with = "vendored-sources"
-
+[source."git+https://github.com/alrobles/lkj"]
+git = "https://github.com/alrobles/lkj"
+replace-with = "vendored-sources"
+[source."git+https://github.com/alrobles/maxentrust"]
+git = "https://github.com/alrobles/maxentrust"
+replace-with = "vendored-sources"
+[source."git+https://github.com/alrobles/xaoa"]
+git = "https://github.com/alrobles/xaoa"
+replace-with = "vendored-sources"
 [source.vendored-sources]
 directory = "rust/vendor"

@@ -21,10 +21,12 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 [[package]]
 name = "lkj-core"
 version = "0.2.1"
+source = "git+https://github.com/alrobles/lkj#9e52a549bc6d28007f9805d07531ab65ead92be3"
 
 [[package]]
 name = "maxentrust"
 version = "0.5.0"
+source = "git+https://github.com/alrobles/maxentrust#fbf844bd2ddd81460e7d4c4c2f390ea33cd8ffe3"
 
 [[package]]
 name = "proc-macro2"
@@ -113,6 +115,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "xaoa-core"
 version = "0.1.0"
+source = "git+https://github.com/alrobles/xaoa#aab55e0fdbd8f2e4edadbd30fabf3e2fa74ca519"
 
 [[package]]
 name = "xmaxent-core"

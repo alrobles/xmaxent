@@ -377,6 +377,16 @@ isTRUE_vec <- function(x) !is.na(x) & x
 #' @param chunk_rows Number of raster rows per streaming chunk (default `256L`).
 #' @param ... Additional arguments passed to [xmaxent_aoa()] when `x` is an `XMaxentSpace`.
 #' @return A `terra::SpatRaster` with one layer per requested diagnostic.
+#' @examples
+#' if (requireNamespace("terra", quietly = TRUE)) {
+#'   r <- terra::rast(nrows = 4, ncols = 4, nlyrs = 2,
+#'                    vals = c(seq(-1, 1, length.out = 16),
+#'                             seq(0, 2, length.out = 16)))
+#'   names(r) <- c("bio1", "bio2")
+#'   env <- list(bio1 = seq(-1, 1, length.out = 20), bio2 = seq(0, 2, length.out = 20))
+#'   sp <- xmaxent_space(env, 5:14, types = "linear")
+#'   out <- xmaxent_aoa_rast(sp, r, layers = "di")
+#' }
 #' @export
 xmaxent_aoa_rast <- function(
     x,

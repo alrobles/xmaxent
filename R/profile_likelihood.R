@@ -110,6 +110,14 @@ xmaxent_niche <- function(space, refit) {
 #'   `curvature`, and `table` (plus `variable`, `identifiable`, `interior_peak`,
 #'   `status`, `ci`, and `support_range` for `"optimum"`/`"breadth"`).
 #' @seealso [xmaxent_niche()], [xmaxent_refit()], [xmaxent_vsp()]
+#' @examples
+#' env <- list(temp = seq(10, 26, length.out = 80))
+#' vsp <- xmaxent_vsp(env, optimum = c(temp = 18), breadth = c(temp = 2.5), n = 60L)
+#' sp <- xmaxent_space(vsp$env_vals, vsp$sample_indices, types = c("linear", "quadratic"))
+#' fit <- xmaxent_fit(sp, optimizer = "newton", beta_multiplier = 0.05)
+#' mle <- xmaxent_refit(sp, fit)
+#' pl <- xmaxent_profile_likelihood(xmaxent_niche(sp, mle), target = "temp")
+#' pl$estimate
 #' @export
 xmaxent_profile_likelihood <- function(x, ...) {
   UseMethod("xmaxent_profile_likelihood")

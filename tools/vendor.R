@@ -7,13 +7,19 @@ archive_path <- file.path(rust_dir, "vendor.tar.xz")
 
 unlink(c(vendor_dir, archive_path), recursive = TRUE)
 
-status <- system2(
+vendor_cfg <- system2(
   "cargo",
   c("vendor", vendor_dir, "--manifest-path", file.path(rust_dir, "Cargo.toml")),
-  stdout = FALSE
+  stdout = TRUE
 )
-if (status != 0L) {
+status <- attr(vendor_cfg, "status")
+if (!is.null(status) && status != 0L) {
   stop("cargo vendor failed with exit code ", status, call. = FALSE)
+}
+cfg_lines <- vendor_cfg[!grepl("^To use vendored sources|^\\s*$", vendor_cfg)]
+cfg_lines <- sub('^directory\\s*=\\s*".*"$', 'directory = "rust/vendor"', cfg_lines)
+if (length(cfg_lines)) {
+  writeLines(cfg_lines, "src/cargo_vendor_config.toml", useBytes = TRUE)
 }
 
 # Optionally vendor local sibling `maxentrust` and `lkj-core` crates when requested

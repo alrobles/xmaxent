@@ -48,7 +48,7 @@ fi
 if [ -f "src/rust/vendor.tar.xz" ]; then
   VENDORING="yes"
   OFFLINE_OPTION="--offline"
-  PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"rust/vendor/maxentrust\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"rust/vendor/lkj-core\"' --config 'patch.\"https://github.com/alrobles/xaoa\".xaoa-core.path=\"rust/vendor/xaoa-core\"'"
+  PATCH_OVERRIDE=""
 elif [ "${XMAXENT_USE_LOCAL_SIBLINGS:-0}" = "1" ] && [ -d "../maxentrust/src/rust/core" ] && [ -d "../lkj/src/rust/core" ] && [ -d "../xaoa/src/rust/core" ]; then
   VENDORING="no"
   OFFLINE_OPTION=""

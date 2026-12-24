@@ -54,6 +54,15 @@ Evaluates the profile log-likelihood of a converged, full-rank unpenalized
 Maxent refit by fixing one target quantity at each candidate grid value and
 re-optimizing all remaining active parameters.
 }
+\examples{
+env <- list(temp = seq(10, 26, length.out = 80))
+vsp <- xmaxent_vsp(env, optimum = c(temp = 18), breadth = c(temp = 2.5), n = 60L)
+sp <- xmaxent_space(vsp$env_vals, vsp$sample_indices, types = c("linear", "quadratic"))
+fit <- xmaxent_fit(sp, optimizer = "newton", beta_multiplier = 0.05)
+mle <- xmaxent_refit(sp, fit)
+pl <- xmaxent_profile_likelihood(xmaxent_niche(sp, mle), target = "temp")
+pl$estimate
+}
 \seealso{
 \code{\link[=xmaxent_niche]{xmaxent_niche()}}, \code{\link[=xmaxent_refit]{xmaxent_refit()}}, \code{\link[=xmaxent_vsp]{xmaxent_vsp()}}
 }
