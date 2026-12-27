@@ -31,6 +31,11 @@ $(STATLIB):
 	  export CC="$(CC)" && \
 	  export CFLAGS="$(CFLAGS) -fno-lto" && \
 	  export RUSTFLAGS="$(RUSTFLAGS)" && \
+	  if [ "$$(uname -s)" = "Darwin" ] && [ -z "$$MACOSX_DEPLOYMENT_TARGET" ]; then \
+	    DARWIN_MIN=$$(sed -n 's/.*-mmacosx-version-min=\([0-9.]*\).*/\1/p' "$(R_HOME)/etc/Makeconf" | head -n 1); \
+	    if [ -z "$$DARWIN_MIN" ]; then DARWIN_MIN=$$(otool -l "$(R_HOME)/lib/libR.dylib" 2>/dev/null | awk '/minos/{print $$2; exit}'); fi; \
+	    if [ -n "$$DARWIN_MIN" ]; then export MACOSX_DEPLOYMENT_TARGET="$$DARWIN_MIN"; fi; \
+	  fi && \
 	  if [ "$(VENDORING)" = "yes" ]; then export CARGO_HOME="$(CURDIR)/.cargo" && export CARGO_NET_OFFLINE=true; fi && \
 	  cargo build $(CARGO_BUILD_ARGS)
 	rm -f $(SHLIB)
