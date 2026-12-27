@@ -202,29 +202,6 @@ xmaxent_profile_likelihood.default <- function(
   }
 }
 
-.profile_point <- function(value, j, mle, objective, n) {
-  delta <- numeric(length(mle))
-  delta[j] <- value - mle[j]
-  if (delta[j] == 0) return(0)
-  at <- function(par, gradient) {
-    delta[-j] <- par
-    val <- objective(delta, gradient)
-    if (gradient) val[-j] else val
-  }
-  if (length(mle) > 1L) {
-    opt <- stats::optim(
-      delta[-j],
-      function(p) at(p, FALSE),
-      function(p) at(p, TRUE),
-      method = "BFGS",
-      control = list(reltol = 1e-13, maxit = 300L)
-    )
-    if (opt$convergence != 0L || max(abs(at(opt$par, TRUE))) > 1e-6) return(NA_real_)
-    delta[-j] <- opt$par
-  }
-  -objective(delta) * n
-}
-
 .profile_likelihood_coef <- function(space, refit, feature, grid = NULL) {
   .check_profile_refit(space, refit)
   inf <- space$info()
@@ -236,7 +213,7 @@ xmaxent_profile_likelihood.default <- function(
   if (!is.character(feature) || length(feature) != 1L || length(j) != 1L) {
     stop("`target` must name one active coefficient.", call. = FALSE)
   }
-  objective <- .profile_objective(space, refit)
+  invisible(.profile_objective(space, refit))
   mle <- refit$lambdas[act_idx]
   se <- sqrt(refit$vcov[j, j])
   if (is.null(grid)) grid <- mle[j] + se * seq(-3, 3, length.out = 25L)
@@ -244,7 +221,7 @@ xmaxent_profile_likelihood.default <- function(
     stop("`grid` must contain finite numeric values.", call. = FALSE)
   }
   grid <- sort(unique(c(mle[j], grid)))
-  rel <- vapply(grid, .profile_point, numeric(1), j = j, mle = mle, objective = objective, n = refit$nobs)
+  rel <- xmaxent_profile_coef_ffi(space, as.integer(refit$active), as.double(mle), as.integer(j - 1L), as.double(grid))
   tab <- data.frame(
     value = grid, loglik = refit$loglik + rel, relative = rel,
     converged = is.finite(rel), stringsAsFactors = FALSE
@@ -302,7 +279,7 @@ xmaxent_profile_likelihood.default <- function(
     ))
   }
 
-  objective <- .profile_objective(space, refit)
+  invisible(.profile_objective(space, refit))
   n <- refit$nobs
   af <- .niche_affine_for_var(inf, act_idx[j_L], act_idx[j_Q])
   L_hat <- mle[j_L]
@@ -310,13 +287,18 @@ xmaxent_profile_likelihood.default <- function(
   mu_hat <- af$c0 - af$cs * af$q_scale * L_hat / (2 * Q_hat)
   sigma_hat <- af$cs * sqrt(af$q_scale / (-2 * Q_hat))
   crit <- -stats::qchisq(level, df = 1) / 2
-  q0_info <- .niche_q0_states(j_L, j_Q, mle, objective, n)
+  q0_info <- xmaxent_profile_q0_ffi(space, as.integer(refit$active), as.double(mle), as.integer(j_L - 1L), as.integer(j_Q - 1L))
 
   if (parameter == "breadth") {
     se <- (sigma_hat^3 / (af$cs^2 * af$q_scale)) * sqrt(refit$vcov[j_Q, j_Q])
     eval_fn_br <- function(s) {
-      if (!is.finite(s) || s <= 0) return(NA_real_)
-      .profile_point(-(af$cs^2 * af$q_scale) / (2 * s^2), j_Q, mle, objective, n)
+      bad <- !is.finite(s) | s <= 0
+      out <- rep(NA_real_, length(s))
+      if (any(!bad)) {
+        q_vals <- -(af$cs^2 * af$q_scale) / (2 * s[!bad]^2)
+        out[!bad] <- xmaxent_profile_coef_ffi(space, as.integer(refit$active), as.double(mle), as.integer(j_Q - 1L), as.double(q_vals))
+      }
+      out
     }
     if (is.null(grid)) grid <- seq(max(sigma_hat * 0.25, sigma_hat - 3 * se), sigma_hat + 3 * se, length.out = 25L)
     if (!is.numeric(grid) || any(!is.finite(grid)) || any(grid <= 0)) {
@@ -333,7 +315,12 @@ xmaxent_profile_likelihood.default <- function(
     vcov_lq <- refit$vcov[c(j_L, j_Q), c(j_L, j_Q), drop = FALSE]
     se <- sqrt(max(0, drop(crossprod(g_mu, vcov_lq %*% g_mu))))
     eval_fn_opt <- function(m) {
-      .niche_optimum_point((m - af$c0) / (af$cs * af$q_scale), j_L, j_Q, mle, objective, n, q0_info)
+      z0 <- (m - af$c0) / (af$cs * af$q_scale)
+      xmaxent_profile_opt_ffi(
+        space, as.integer(refit$active), as.double(mle),
+        as.integer(j_L - 1L), as.integer(j_Q - 1L),
+        as.double(z0), as.double(q0_info$rel_flat), as.double(q0_info$g_flat)
+      )
     }
     if (is.null(grid)) grid <- mu_hat + se * seq(-3, 3, length.out = 25L)
     if (!is.numeric(grid) || any(!is.finite(grid))) {
@@ -345,7 +332,7 @@ xmaxent_profile_likelihood.default <- function(
   }
 
   grid <- sort(unique(c(est, grid)))
-  rel <- vapply(grid, eval_fn, numeric(1))
+  rel <- eval_fn(grid)
   tab <- data.frame(
     value = grid, loglik = refit$loglik + rel, relative = rel,
     converged = is.finite(rel), stringsAsFactors = FALSE
@@ -358,64 +345,6 @@ xmaxent_profile_likelihood.default <- function(
     status = status, estimate = est, se = se, curvature = -1 / se^2,
     ci = ci, support_range = bounds, table = tab
   )
-}
-
-.niche_q0_states <- function(j_L, j_Q, mle, objective, n) {
-  p <- length(mle)
-  nuis <- setdiff(seq_len(p), c(j_L, j_Q))
-  delta_flat <- -mle
-  if (length(nuis) > 0L) {
-    opt_f <- stats::optim(
-      rep(0, length(nuis)),
-      function(par) { delta_flat[nuis] <- par; objective(delta_flat, FALSE) },
-      function(par) { delta_flat[nuis] <- par; objective(delta_flat, TRUE)[nuis] },
-      method = "BFGS", control = list(reltol = 1e-13, maxit = 300L)
-    )
-    if (opt_f$convergence == 0L) delta_flat[nuis] <- opt_f$par
-  }
-  rel_flat <- -objective(delta_flat, FALSE) * n
-  g_flat <- objective(delta_flat, TRUE)
-
-  keep_q0 <- setdiff(seq_len(p), j_Q)
-  delta_q0 <- numeric(p)
-  delta_q0[j_Q] <- -mle[j_Q]
-  opt_q0 <- stats::optim(
-    rep(0, length(keep_q0)),
-    function(par) { delta_q0[keep_q0] <- par; objective(delta_q0, FALSE) },
-    function(par) { delta_q0[keep_q0] <- par; objective(delta_q0, TRUE)[keep_q0] },
-    method = "BFGS", control = list(reltol = 1e-13, maxit = 300L)
-  )
-  if (opt_q0$convergence == 0L) delta_q0[keep_q0] <- opt_q0$par
-  list(
-    rel_flat = rel_flat,
-    g_flat = g_flat,
-    rel_q0 = -objective(delta_q0, FALSE) * n,
-    L_q0 = mle[j_L] + delta_q0[j_L]
-  )
-}
-
-.niche_optimum_point <- function(z0, j_L, j_Q, mle, objective, n, q0_info) {
-  d_q_at_zero <- -2 * z0 * q0_info$g_flat[j_L] + q0_info$g_flat[j_Q]
-  if (is.finite(d_q_at_zero) && d_q_at_zero <= 0) return(q0_info$rel_flat)
-  nuis <- setdiff(seq_len(length(mle)), c(j_L, j_Q))
-  make_delta <- function(par) {
-    q_val <- par[1L]
-    lam <- mle
-    lam[j_L] <- -2 * z0 * q_val
-    lam[j_Q] <- q_val
-    if (length(nuis) > 0L) lam[nuis] <- par[-1L]
-    lam - mle
-  }
-  fn <- function(par) objective(make_delta(par), FALSE)
-  gr <- function(par) {
-    g <- objective(make_delta(par), TRUE)
-    c(-2 * z0 * g[j_L] + g[j_Q], g[nuis])
-  }
-  opt <- stats::optim(c(mle[j_Q], mle[nuis]), fn, gr, method = "BFGS",
-                      control = list(reltol = 1e-13, maxit = 300L))
-  if (opt$convergence != 0L || max(abs(gr(opt$par))) > 1e-6) return(NA_real_)
-  if (opt$par[1L] >= 0) return(q0_info$rel_flat)
-  -opt$value * n
 }
 
 .niche_ci_breadth <- function(est, se, crit, eval_fn, rel_q0) {

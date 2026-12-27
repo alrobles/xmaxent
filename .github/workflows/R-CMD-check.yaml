@@ -26,14 +26,17 @@ jobs:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
       R_BUILD_TAR: internal
-      _R_CHECK_FORCE_SUGGESTS_: false
+      _R_CHECK_LIMIT_CORES_: true
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Clean broken third-party APT lists on Linux
+      - name: Clean broken third-party APT lists and install checkbashisms on Linux
         if: runner.os == 'Linux'
-        run: sudo rm -f /etc/apt/sources.list.d/google*.list
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/google*.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq devscripts qpdf
+          checkbashisms configure configure.win cleanup
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -50,14 +53,33 @@ jobs:
           r-version: ${{ matrix.config.r }}
           use-public-rspm: true
 
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          dependencies: '"hard"'
-          extra-packages: any::rcmdcheck, any::knitr, any::rmarkdown, any::spelling, any::terra, any::testthat
-          install-pandoc: true
-          install-quarto: false
+      - uses: r-lib/actions/setup-pandoc@v2
 
-      - uses: r-lib/actions/check-r-package@v2
-        with:
-          args: 'c("--no-manual", "--as-cran")'
-          error-on: '"error"'
+      - name: Install R check dependencies
+        shell: Rscript {0}
+        run: |
+          repos <- getOption("repos")
+          if (is.null(repos) || any(repos == "@CRAN@")) repos <- c(CRAN = "https://cloud.r-project.org")
+          install.packages(c("sobol", "testthat", "rcmdcheck", "knitr", "rmarkdown"), repos = repos)
+          tryCatch(install.packages("terra", repos = repos), error = function(e) message("terra optional skipped: ", conditionMessage(e)))
+          stopifnot(
+            requireNamespace("testthat", quietly = TRUE),
+            requireNamespace("rcmdcheck", quietly = TRUE)
+          )
+
+      - name: Stage vendored CRAN tarball
+        shell: bash
+        run: |
+          Rscript tools/vendor.R
+          R CMD build .
+          rm -f src/rust/vendor.tar.xz
+
+      - name: Install vendored tarball offline and run R CMD check --as-cran
+        shell: bash
+        env:
+          CARGO_NET_OFFLINE: true
+          _R_CHECK_CRAN_INCOMING_REMOTE_: false
+          _R_CHECK_FORCE_SUGGESTS_: false
+        run: |
+          R CMD INSTALL --no-multiarch xmaxent_*.tar.gz
+          Rscript -e 'rcmdcheck::rcmdcheck(Sys.glob("xmaxent_*.tar.gz"), args = c("--no-manual", "--as-cran"), error_on = "warning")'

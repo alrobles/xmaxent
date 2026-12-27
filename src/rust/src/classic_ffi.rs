@@ -12,10 +12,10 @@ use crate::helpers::to_savvy_err;
 fn linear_index_by_var(meta: &[ExtendedFeatureMeta]) -> HashMap<usize, usize> {
     let mut map = HashMap::new();
     for (j, m) in meta.iter().enumerate() {
-        if m.kind == "linear" {
-            if let Some(vi) = m.var_index {
-                map.insert(vi, j);
-            }
+        if m.kind == "linear"
+            && let Some(vi) = m.var_index
+        {
+            map.insert(vi, j);
         }
     }
     map

@@ -23,7 +23,7 @@
 #' @param lkj_eta LKJ partial-correlation shrinkage parameter (default `1.05`).
 #' @param alpha Elastic-Net mixing parameter in `[0, 1]` (default `1.0`).
 #' @param gamma Concavity parameter for MCP/SCAD (`NULL` uses default).
-#' @param lla_steps Number of LLA stages for MCP/SCAD (default `3L`).
+#' @param lla_steps Number of LLA stages for MCP/SCAD (default `12L`).
 #' @param nonconvex_tau Tail penalty floor for MCP/SCAD (default `0.02`).
 #' @param anderson_memory Anderson acceleration history for `fista_bb` (default `5L`).
 #' @param reg_schedule Regularization schedule: `"uniform"` (default) or `"java"`.
@@ -68,6 +68,9 @@ xmaxent_benchmark_solvers <- function(
       any(inf$requires_group)
   )) {
     optimizers <- setdiff(xmaxent_available_optimizers(), "sequential")
+  }
+  if (missing(optimizers) && (penalty %in% c("group", "group_mcp", "group_scad") || any(inf$requires_group))) {
+    optimizers <- setdiff(optimizers, c("owlqn", "tmpn_orthant", "pseudo_huber", "irls_ridge", "hadamard", "xsolver_newton_cg"))
   }
   grp_vec <- .resolve_groups(penalty, groups, inf)
   res <- space$benchmark_solvers(

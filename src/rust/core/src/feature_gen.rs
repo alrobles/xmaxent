@@ -75,6 +75,7 @@ fn format_cat_label(v: f64) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn emit_isplines(
     vi: usize,
     vname: &str,

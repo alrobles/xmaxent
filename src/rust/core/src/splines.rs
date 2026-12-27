@@ -248,8 +248,8 @@ impl NSplineBasis {
         }
         for col in 0..2 {
             let mut norm_sq = 0.0;
-            for r in col..nb0 {
-                norm_sq += a[r][col] * a[r][col];
+            for row in a.iter().take(nb0).skip(col) {
+                norm_sq += row[col] * row[col];
             }
             let norm = norm_sq.sqrt();
             if norm <= 1e-15 {

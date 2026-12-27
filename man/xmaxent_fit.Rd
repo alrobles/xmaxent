@@ -7,7 +7,8 @@
 xmaxent_fit(
   space,
   optimizer = c("newton", "lkj_vine", "fista_bb", "owlqn", "tmpn_orthant",
-    "pseudo_huber", "irls_ridge", "hadamard", "sequential"),
+    "pseudo_huber", "irls_ridge", "hadamard", "xsolver_prox", "xsolver_newton_cg",
+    "sequential"),
   penalty = c("lasso", "group", "mcp", "scad", "group_mcp", "group_scad"),
   groups = NULL,
   max_iter = 500L,

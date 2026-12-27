@@ -9,5 +9,14 @@ replace-with = "vendored-sources"
 [source."git+https://github.com/alrobles/xaoa"]
 git = "https://github.com/alrobles/xaoa"
 replace-with = "vendored-sources"
+[source."git+https://github.com/alrobles/xgrad"]
+git = "https://github.com/alrobles/xgrad"
+replace-with = "vendored-sources"
+[source."git+https://github.com/alrobles/xmanifold"]
+git = "https://github.com/alrobles/xmanifold"
+replace-with = "vendored-sources"
+[source."git+https://github.com/alrobles/xsolver"]
+git = "https://github.com/alrobles/xsolver"
+replace-with = "vendored-sources"
 [source.vendored-sources]
 directory = "rust/vendor"

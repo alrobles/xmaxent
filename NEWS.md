@@ -1,3 +1,15 @@
+# xmaxent 0.7.0
+
+* **`xsolver-core` Integration & Pure-Rust Profile Likelihood (`xsolver_bridge.rs`, `profile.rs`, `R/profile_likelihood.R`)**:
+  * Added `"xsolver_prox"` (`xsolver_core::minimize_composite_gram` Active-Set Proximal-Newton supporting L1, Elastic-Net, Group-Lasso, sign constraints, and LLA MCP/SCAD) and `"xsolver_newton_cg"` (`xsolver_core::minimize_newton_cg` preconditioned by `lkj::CVineFactor` Woodbury inverse) to `xmaxent_fit()` and `xmaxent_available_optimizers()`.
+  * Replaced `stats::optim(..., method = "BFGS")` in `xmaxent_profile_likelihood()` with pure-Rust `profile_coef_grid()`, `profile_q0_states()`, and `profile_optimum_grid()` powered by `xsolver_core::minimize(..., Method::BfgsHz)`.
+* **`xmanifold-core` Intrinsic Riemannian Ellipsoidal MaxEnt (`ellipsoid_manifold.rs`, `R/ellipsoid_manifold.R`)**:
+  * Added `xmaxent_ellipsoid_fit()` optimizing exact IPP log-likelihood directly on `Product2(Euclidean, SpdLogCholesky)` (`geometry = "spd_log_chol"`) and `ProductManifold(Euclidean, Euclidean, CorrPolyHyperbolic)` (`geometry = "corr_phc"` with optional LKJ correlation prior and multi-start Sobol/LHS initialization), guaranteeing `is_spd == TRUE` and bounded out-of-sample extrapolation without post-hoc eigenvalue clipping.
+  * Added `xmaxent_phc_cor()` (bijection between unconstrained PHC gnomonic coordinates and full-rank correlation matrices) and `xmaxent_canonicalize_ellipsoid()` ($B_p^+$ Hungarian LSAP canonicalization).
+* **`xgrad-core` Differentiable Custom Features & Matrix-Free Implicit Sensitivity (`custom_features.rs`, `implicit_sens.rs`, `R/xgrad_features.R`)**:
+  * Added `xmaxent_custom_feature()` and `xmaxent_custom_feature_eval()` compiling R formulas or `xgrad::xg_compile()` graphs to `xgrad_core::graph::CompiledGraph` with exact `Dual` derivatives, plus `custom_features =` support in `xmaxent_space()`.
+  * Added `xmaxent_implicit_sensitivity()` using `xgrad_core::implicit::{implicit_adjoint, ij_influence}` for matrix-free CG / Cholesky sensitivities across `"hyperpar"` (validation NLL or custom target w.r.t. group/global regularization multipliers), `"background_ij"`, and `"presence_ij"`.
+
 # xmaxent 0.6.0
 
 * **Analytical Feature-Space Epistemic Uncertainty (`uncertainty.rs`, `R/uncertainty.R`)**:

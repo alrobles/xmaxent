@@ -17,6 +17,8 @@ pub enum OptimizerKind {
     IrlsRidge,
     Hadamard,
     LkjVine,
+    XsolverProx,
+    XsolverNewtonCg,
 }
 
 impl OptimizerKind {
@@ -31,6 +33,8 @@ impl OptimizerKind {
             "irls" | "irls_ridge" => Ok(Self::IrlsRidge),
             "hadamard" => Ok(Self::Hadamard),
             "lkj_vine" | "vine" => Ok(Self::LkjVine),
+            "xsolver_prox" => Ok(Self::XsolverProx),
+            "xsolver_newton_cg" => Ok(Self::XsolverNewtonCg),
             other => Err(format!("Unknown optimizer '{other}'")),
         }
     }
@@ -46,6 +50,8 @@ impl OptimizerKind {
             Self::IrlsRidge => "irls_ridge",
             Self::Hadamard => "hadamard",
             Self::LkjVine => "lkj_vine",
+            Self::XsolverProx => "xsolver_prox",
+            Self::XsolverNewtonCg => "xsolver_newton_cg",
         }
     }
 }

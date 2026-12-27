@@ -65,6 +65,7 @@ fn compute_beta_max_from_grad(
 /// Exact smallest `beta_multiplier` at which `lambda_hat = 0` solves the KKT
 /// optimality conditions (supporting Lasso, Group-Lasso, sign constraints, and
 /// Elastic-Net `alpha > 0`).
+#[allow(clippy::too_many_arguments)]
 pub fn compute_beta_max(
     space: &mut FeaturedSpace,
     fixed_at_zero: &[bool],

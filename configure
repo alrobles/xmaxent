@@ -6,14 +6,14 @@ fi
 CARGO_VERSION="$(cargo --version 2>/dev/null)"
 if [ $? -ne 0 ] || [ -z "${CARGO_VERSION}" ]; then
   echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
-  echo "cargo not found on PATH (rustc >= 1.88.0 required)."
+  echo "cargo not found on PATH (rustc >= 1.90.0 required)."
   exit 1
 fi
 
 RUSTC_VERSION="$(rustc --version 2>/dev/null)"
 if [ $? -ne 0 ] || [ -z "${RUSTC_VERSION}" ]; then
   echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
-  echo "rustc not found on PATH (rustc >= 1.88.0 required)."
+  echo "rustc not found on PATH (rustc >= 1.90.0 required)."
   exit 1
 fi
 
@@ -21,9 +21,9 @@ RUSTC_SEMVER="$(echo "${RUSTC_VERSION}" | sed -n 's/^rustc \([0-9][0-9]*\.[0-9][
 if [ -n "${RUSTC_SEMVER}" ]; then
   RUSTC_MAJOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f1)"
   RUSTC_MINOR="$(echo "${RUSTC_SEMVER}" | cut -d. -f2)"
-  if [ "${RUSTC_MAJOR}" -lt 1 ] || { [ "${RUSTC_MAJOR}" -eq 1 ] && [ "${RUSTC_MINOR}" -lt 88 ]; }; then
+  if [ "${RUSTC_MAJOR}" -lt 1 ] || { [ "${RUSTC_MAJOR}" -eq 1 ] && [ "${RUSTC_MINOR}" -lt 90 ]; }; then
     echo "-------------- ERROR: CONFIGURATION FAILED --------------------"
-    echo "Found '${RUSTC_VERSION}', but xmaxent requires rustc >= 1.88.0."
+    echo "Found '${RUSTC_VERSION}', but xmaxent requires rustc >= 1.90.0."
     exit 1
   fi
 fi
@@ -53,6 +53,15 @@ elif [ "${XMAXENT_USE_LOCAL_SIBLINGS:-0}" = "1" ] && [ -d "../maxentrust/src/rus
   VENDORING="no"
   OFFLINE_OPTION=""
   PATCH_OVERRIDE="--config 'patch.\"https://github.com/alrobles/maxentrust\".maxentrust.path=\"../../maxentrust/src/rust/core\"' --config 'patch.\"https://github.com/alrobles/lkj\".lkj-core.path=\"../../lkj/src/rust/core\"' --config 'patch.\"https://github.com/alrobles/xaoa\".xaoa-core.path=\"../../xaoa/src/rust/core\"'"
+  if [ -d "../xsolver/crates/xsolver-core" ]; then
+    PATCH_OVERRIDE="${PATCH_OVERRIDE} --config 'patch.\"https://github.com/alrobles/xsolver\".xsolver-core.path=\"../../xsolver/crates/xsolver-core\"'"
+  fi
+  if [ -d "../xgrad/crates/xgrad-core" ]; then
+    PATCH_OVERRIDE="${PATCH_OVERRIDE} --config 'patch.\"https://github.com/alrobles/xgrad\".xgrad-core.path=\"../../xgrad/crates/xgrad-core\"'"
+  fi
+  if [ -d "../xmanifold/crates/xmanifold-core" ]; then
+    PATCH_OVERRIDE="${PATCH_OVERRIDE} --config 'patch.\"https://github.com/alrobles/xmanifold\".xmanifold-core.path=\"../../xmanifold/crates/xmanifold-core\"'"
+  fi
 else
   VENDORING="no"
   OFFLINE_OPTION=""

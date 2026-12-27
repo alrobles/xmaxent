@@ -8,6 +8,7 @@ use crate::owlqn::minimize_owlqn;
 use crate::proximal::{minimize_fista_bb, minimize_newton};
 use crate::smooth_zero::{minimize_hadamard, minimize_irls_ridge, minimize_pseudo_huber};
 use crate::vine_lkj::minimize_lkj_vine;
+use crate::xsolver_bridge::{minimize_xsolver_newton_cg, minimize_xsolver_prox};
 
 /// Construct a [`MaxentObjective`] with `beta_multiplier`, `min_deviation`,
 /// and optional Phillips & Dudik (2008) `java_schedule` multipliers applied.
@@ -145,5 +146,7 @@ pub(crate) fn dispatch_objective(
         OptimizerKind::IrlsRidge => minimize_irls_ridge(obj, opts),
         OptimizerKind::Hadamard => minimize_hadamard(obj, opts),
         OptimizerKind::LkjVine => minimize_lkj_vine(obj, opts),
+        OptimizerKind::XsolverProx => minimize_xsolver_prox(obj, opts),
+        OptimizerKind::XsolverNewtonCg => minimize_xsolver_newton_cg(obj, opts),
     }
 }

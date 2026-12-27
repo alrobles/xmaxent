@@ -49,8 +49,53 @@ SEXP savvy_ffi_spatial_folds__impl(SEXP c_arg__lon, SEXP c_arg__lat, SEXP c_arg_
     return handle_result(res);
 }
 
+SEXP savvy_xmaxent_append_custom_features_ffi__impl(SEXP c_arg__sp, SEXP c_arg__specs) {
+    SEXP res = savvy_xmaxent_append_custom_features_ffi__ffi(c_arg__sp, c_arg__specs);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_canonicalize_ellipsoid_ffi__impl(SEXP c_arg__p, SEXP c_arg__sigma_plus, SEXP c_arg__sigma_minus, SEXP c_arg__rot) {
+    SEXP res = savvy_xmaxent_canonicalize_ellipsoid_ffi__ffi(c_arg__p, c_arg__sigma_plus, c_arg__sigma_minus, c_arg__rot);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_ellipsoid_fit_ffi__impl(SEXP c_arg__sp, SEXP c_arg__geometry, SEXP c_arg__method, SEXP c_arg__reg_tau, SEXP c_arg__reg_nu, SEXP c_arg__lkj_eta, SEXP c_arg__n_starts, SEXP c_arg__unit_samples, SEXP c_arg__max_iter, SEXP c_arg__grad_tol, SEXP c_arg__seed) {
+    SEXP res = savvy_xmaxent_ellipsoid_fit_ffi__ffi(c_arg__sp, c_arg__geometry, c_arg__method, c_arg__reg_tau, c_arg__reg_nu, c_arg__lkj_eta, c_arg__n_starts, c_arg__unit_samples, c_arg__max_iter, c_arg__grad_tol, c_arg__seed);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_eval_custom_feature_ffi__impl(SEXP c_arg__op, SEXP c_arg__a, SEXP c_arg__b, SEXP c_arg__c, SEXP c_arg__consts, SEXP c_arg__theta, SEXP c_arg__env) {
+    SEXP res = savvy_xmaxent_eval_custom_feature_ffi__ffi(c_arg__op, c_arg__a, c_arg__b, c_arg__c, c_arg__consts, c_arg__theta, c_arg__env);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_implicit_sensitivity_ffi__impl(SEXP c_arg__sp, SEXP c_arg__lambdas, SEXP c_arg__mode, SEXP c_arg__grad_target, SEXP c_arg__val_env, SEXP c_arg__val_indices, SEXP c_arg__hyper_groups, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__alpha, SEXP c_arg__java_schedule, SEXP c_arg__solver, SEXP c_arg__tol, SEXP c_arg__max_iter) {
+    SEXP res = savvy_xmaxent_implicit_sensitivity_ffi__ffi(c_arg__sp, c_arg__lambdas, c_arg__mode, c_arg__grad_target, c_arg__val_env, c_arg__val_indices, c_arg__hyper_groups, c_arg__beta_multiplier, c_arg__min_deviation, c_arg__smoothing_eps, c_arg__alpha, c_arg__java_schedule, c_arg__solver, c_arg__tol, c_arg__max_iter);
+    return handle_result(res);
+}
+
 SEXP savvy_xmaxent_lkj_cor_ffi__impl(SEXP c_arg__dim, SEXP c_arg__eta, SEXP c_arg__onion, SEXP c_arg__seed) {
     SEXP res = savvy_xmaxent_lkj_cor_ffi__ffi(c_arg__dim, c_arg__eta, c_arg__onion, c_arg__seed);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_phc_cor_ffi__impl(SEXP c_arg__d, SEXP c_arg__w, SEXP c_arg__cor) {
+    SEXP res = savvy_xmaxent_phc_cor_ffi__ffi(c_arg__d, c_arg__w, c_arg__cor);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_profile_coef_ffi__impl(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_target, SEXP c_arg__grid) {
+    SEXP res = savvy_xmaxent_profile_coef_ffi__ffi(c_arg__sp, c_arg__active, c_arg__mle, c_arg__j_target, c_arg__grid);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_profile_opt_ffi__impl(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_l, SEXP c_arg__j_q, SEXP c_arg__z0_grid, SEXP c_arg__rel_flat, SEXP c_arg__g_flat) {
+    SEXP res = savvy_xmaxent_profile_opt_ffi__ffi(c_arg__sp, c_arg__active, c_arg__mle, c_arg__j_l, c_arg__j_q, c_arg__z0_grid, c_arg__rel_flat, c_arg__g_flat);
+    return handle_result(res);
+}
+
+SEXP savvy_xmaxent_profile_q0_ffi__impl(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_l, SEXP c_arg__j_q) {
+    SEXP res = savvy_xmaxent_profile_q0_ffi__ffi(c_arg__sp, c_arg__active, c_arg__mle, c_arg__j_l, c_arg__j_q);
     return handle_result(res);
 }
 
@@ -223,7 +268,16 @@ SEXP savvy_XMaxentUncertainty_score__impl(SEXP self__, SEXP c_arg__newdata, SEXP
 static const R_CallMethodDef CallEntries[] = {
     {"savvy_ffi_evaluate_predictions__impl", (DL_FUNC) &savvy_ffi_evaluate_predictions__impl, 5},
     {"savvy_ffi_spatial_folds__impl", (DL_FUNC) &savvy_ffi_spatial_folds__impl, 5},
+    {"savvy_xmaxent_append_custom_features_ffi__impl", (DL_FUNC) &savvy_xmaxent_append_custom_features_ffi__impl, 2},
+    {"savvy_xmaxent_canonicalize_ellipsoid_ffi__impl", (DL_FUNC) &savvy_xmaxent_canonicalize_ellipsoid_ffi__impl, 4},
+    {"savvy_xmaxent_ellipsoid_fit_ffi__impl", (DL_FUNC) &savvy_xmaxent_ellipsoid_fit_ffi__impl, 11},
+    {"savvy_xmaxent_eval_custom_feature_ffi__impl", (DL_FUNC) &savvy_xmaxent_eval_custom_feature_ffi__impl, 7},
+    {"savvy_xmaxent_implicit_sensitivity_ffi__impl", (DL_FUNC) &savvy_xmaxent_implicit_sensitivity_ffi__impl, 15},
     {"savvy_xmaxent_lkj_cor_ffi__impl", (DL_FUNC) &savvy_xmaxent_lkj_cor_ffi__impl, 4},
+    {"savvy_xmaxent_phc_cor_ffi__impl", (DL_FUNC) &savvy_xmaxent_phc_cor_ffi__impl, 3},
+    {"savvy_xmaxent_profile_coef_ffi__impl", (DL_FUNC) &savvy_xmaxent_profile_coef_ffi__impl, 5},
+    {"savvy_xmaxent_profile_opt_ffi__impl", (DL_FUNC) &savvy_xmaxent_profile_opt_ffi__impl, 8},
+    {"savvy_xmaxent_profile_q0_ffi__impl", (DL_FUNC) &savvy_xmaxent_profile_q0_ffi__impl, 5},
     {"savvy_XMaxentAoa_info__impl", (DL_FUNC) &savvy_XMaxentAoa_info__impl, 1},
     {"savvy_XMaxentAoa_score__impl", (DL_FUNC) &savvy_XMaxentAoa_score__impl, 2},
     {"savvy_XMaxentMop_info__impl", (DL_FUNC) &savvy_XMaxentMop_info__impl, 1},

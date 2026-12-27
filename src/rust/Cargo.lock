@@ -19,6 +19,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "libm"
+version = "0.2.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
 name = "lkj-core"
 version = "0.2.1"
 source = "git+https://github.com/alrobles/lkj#9e52a549bc6d28007f9805d07531ab65ead92be3"
@@ -118,20 +124,47 @@ version = "0.1.0"
 source = "git+https://github.com/alrobles/xaoa#aab55e0fdbd8f2e4edadbd30fabf3e2fa74ca519"
 
 [[package]]
+name = "xgrad-core"
+version = "0.1.0"
+source = "git+https://github.com/alrobles/xgrad#955ad53ac722308a3b26d07c9117f62a9e2b546d"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "xmanifold-core"
+version = "0.1.0"
+source = "git+https://github.com/alrobles/xmanifold#1450377297a6b66d628a19adafa250e514e5fe87"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "xmaxent-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "lkj-core",
  "maxentrust",
  "xaoa-core",
+ "xgrad-core",
+ "xmanifold-core",
+ "xsolver-core",
 ]
 
 [[package]]
 name = "xmaxent-r"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "lkj-core",
  "maxentrust",
  "savvy",
  "xmaxent-core",
+]
+
+[[package]]
+name = "xsolver-core"
+version = "0.1.0"
+source = "git+https://github.com/alrobles/xsolver#47c1737e11a7416b318e6198d5bc4007b9ed9d62"
+dependencies = [
+ "libm",
 ]

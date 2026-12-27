@@ -48,8 +48,59 @@ NULL
 }
 
 
+`xmaxent_append_custom_features_ffi` <- function(`sp`, `specs`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  invisible(.Call(savvy_xmaxent_append_custom_features_ffi__impl, `sp`, `specs`))
+}
+
+
+`xmaxent_canonicalize_ellipsoid_ffi` <- function(`p`, `sigma_plus`, `sigma_minus`, `rot`) {
+  .Call(savvy_xmaxent_canonicalize_ellipsoid_ffi__impl, `p`, `sigma_plus`, `sigma_minus`, `rot`)
+}
+
+
+`xmaxent_ellipsoid_fit_ffi` <- function(`sp`, `geometry`, `method`, `reg_tau`, `reg_nu`, `lkj_eta`, `n_starts`, `unit_samples`, `max_iter`, `grad_tol`, `seed`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  .Call(savvy_xmaxent_ellipsoid_fit_ffi__impl, `sp`, `geometry`, `method`, `reg_tau`, `reg_nu`, `lkj_eta`, `n_starts`, `unit_samples`, `max_iter`, `grad_tol`, `seed`)
+}
+
+
+`xmaxent_eval_custom_feature_ffi` <- function(`op`, `a`, `b`, `c`, `consts`, `theta`, `env`) {
+  .Call(savvy_xmaxent_eval_custom_feature_ffi__impl, `op`, `a`, `b`, `c`, `consts`, `theta`, `env`)
+}
+
+
+`xmaxent_implicit_sensitivity_ffi` <- function(`sp`, `lambdas`, `mode`, `grad_target`, `val_env`, `val_indices`, `hyper_groups`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `alpha`, `java_schedule`, `solver`, `tol`, `max_iter`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  .Call(savvy_xmaxent_implicit_sensitivity_ffi__impl, `sp`, `lambdas`, `mode`, `grad_target`, `val_env`, `val_indices`, `hyper_groups`, `beta_multiplier`, `min_deviation`, `smoothing_eps`, `alpha`, `java_schedule`, `solver`, `tol`, `max_iter`)
+}
+
+
 `xmaxent_lkj_cor_ffi` <- function(`dim`, `eta`, `onion`, `seed`) {
   .Call(savvy_xmaxent_lkj_cor_ffi__impl, `dim`, `eta`, `onion`, `seed`)
+}
+
+
+`xmaxent_phc_cor_ffi` <- function(`d`, `w`, `cor`) {
+  .Call(savvy_xmaxent_phc_cor_ffi__impl, `d`, `w`, `cor`)
+}
+
+
+`xmaxent_profile_coef_ffi` <- function(`sp`, `active`, `mle`, `j_target`, `grid`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  .Call(savvy_xmaxent_profile_coef_ffi__impl, `sp`, `active`, `mle`, `j_target`, `grid`)
+}
+
+
+`xmaxent_profile_opt_ffi` <- function(`sp`, `active`, `mle`, `j_l`, `j_q`, `z0_grid`, `rel_flat`, `g_flat`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  .Call(savvy_xmaxent_profile_opt_ffi__impl, `sp`, `active`, `mle`, `j_l`, `j_q`, `z0_grid`, `rel_flat`, `g_flat`)
+}
+
+
+`xmaxent_profile_q0_ffi` <- function(`sp`, `active`, `mle`, `j_l`, `j_q`) {
+  `sp` <- .savvy_extract_ptr(`sp`, "xmaxent::XMaxentSpace")
+  .Call(savvy_xmaxent_profile_q0_ffi__impl, `sp`, `active`, `mle`, `j_l`, `j_q`)
 }
 
 ### wrapper functions for XMaxentAoa

@@ -21,7 +21,7 @@ $(SHLIB): $(STATLIB)
 
 $(STATLIB):
 	if [ "$(VENDORING)" = "yes" ]; then \
-	  $(TAR) --extract --xz -f ./rust/vendor.tar.xz -C ./rust && \
+	  "$(R_HOME)/bin/Rscript" -e "utils::untar('./rust/vendor.tar.xz', exdir = './rust', tar = 'internal')" && \
 	  mkdir -p $(CURDIR)/.cargo ./rust/.cargo && \
 	  cp ./cargo_vendor_config.toml $(CURDIR)/.cargo/config.toml && \
 	  sed 's|rust/vendor|vendor|' ./cargo_vendor_config.toml > ./rust/.cargo/config.toml; \
@@ -33,7 +33,7 @@ $(STATLIB):
 	  export CC="$(CC)" && \
 	  export CFLAGS="$(CFLAGS) -fno-lto" && \
 	  export RUSTFLAGS="$(RUSTFLAGS)" && \
-	  if [ "$(VENDORING)" = "yes" ]; then export CARGO_HOME="$(CURDIR)/.cargo"; fi && \
+	  if [ "$(VENDORING)" = "yes" ]; then export CARGO_HOME="$(CURDIR)/.cargo" && export CARGO_NET_OFFLINE=true; fi && \
 	  cargo build --jobs $(CARGO_JOBS) --target $(TARGET) --lib --profile $(PROFILE) $(OFFLINE_OPTION) $(PATCH_OVERRIDE) $(FEATURE_FLAGS) --manifest-path ./rust/Cargo.toml --target-dir $(TARGET_DIR)
 	rm -f $(SHLIB)
 

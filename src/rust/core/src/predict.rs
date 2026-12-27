@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::custom_features::CustomGraphFeature;
 use crate::splines::{BSplineBasis, ISplineBasis, NSplineBasis};
 
 #[inline]
@@ -242,6 +243,7 @@ pub enum ExtendedFeatureEval {
         vi: usize,
         target: f64,
     },
+    CustomGraph(Arc<CustomGraphFeature>),
 }
 
 impl ExtendedFeatureEval {
@@ -262,6 +264,7 @@ impl ExtendedFeatureEval {
             Self::Product { vi1, vi2, .. } | Self::CenteredProduct { vi1, vi2, .. } => {
                 *vi1 == target_vi || *vi2 == target_vi
             }
+            Self::CustomGraph(cf) => cf.var_indices.contains(&target_vi),
         }
     }
 
@@ -538,6 +541,9 @@ impl ExtendedFeatureEval {
                         lp[i] += lam;
                     }
                 }
+            }
+            Self::CustomGraph(cf) => {
+                cf.accumulate_into_mode(newdata, lam, valid, clamp, lp);
             }
         }
     }

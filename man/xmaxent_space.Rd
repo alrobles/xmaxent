@@ -18,7 +18,8 @@ xmaxent_space(
   categorical = NULL,
   monotone = NULL,
   smooth_width = 1,
-  ispline_sign = 1L
+  ispline_sign = 1L,
+  custom_features = NULL
 )
 }
 \arguments{
@@ -54,6 +55,9 @@ variables to monotone I-splines (\code{"increasing"}, \code{"decreasing"}, or \c
 
 \item{ispline_sign}{Default sign constraint (\code{1L}, \code{0L}, or \code{-1L}) for
 unconstrained \code{"ispline"} features (default \code{1L}).}
+
+\item{custom_features}{Optional \code{\link[=xmaxent_custom_feature]{xmaxent_custom_feature()}} or list of
+custom feature specifications compiled via \code{xgrad-core}.}
 }
 \value{
 An \code{XMaxentSpace} object.

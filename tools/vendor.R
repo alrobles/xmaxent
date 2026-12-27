@@ -22,37 +22,42 @@ if (length(cfg_lines)) {
   writeLines(cfg_lines, "src/cargo_vendor_config.toml", useBytes = TRUE)
 }
 
-# Optionally vendor local sibling `maxentrust` and `lkj-core` crates when requested
+# Optionally vendor local sibling core crates when requested
 if (identical(Sys.getenv("XMAXENT_VENDOR_SIBLINGS"), "1")) {
-  local_core <- normalizePath("../maxentrust/src/rust/core", mustWork = FALSE)
-  if (dir.exists(local_core)) {
-    dst_core <- file.path(vendor_dir, "maxentrust")
-    unlink(dst_core, recursive = TRUE)
-    dir.create(dst_core, recursive = TRUE, showWarnings = FALSE)
-    file.copy(file.path(local_core, "Cargo.toml"), file.path(dst_core, "Cargo.toml"), overwrite = TRUE)
-    file.copy(file.path(local_core, "src"), dst_core, recursive = TRUE)
-    writeLines('{"files":{},"package":null}', file.path(dst_core, ".cargo-checksum.json"), useBytes = TRUE)
+  copy_sibling_crate <- function(rel_dir, crate_name, ws_rel = NULL) {
+    local_dir <- normalizePath(rel_dir, mustWork = FALSE)
+    if (!dir.exists(local_dir)) return(invisible(FALSE))
+    dst <- file.path(vendor_dir, crate_name)
+    unlink(dst, recursive = TRUE)
+    dir.create(dst, recursive = TRUE, showWarnings = FALSE)
+    toml_lines <- readLines(file.path(local_dir, "Cargo.toml"), warn = FALSE, encoding = "UTF-8")
+    if (!is.null(ws_rel)) {
+      ws_path <- normalizePath(ws_rel, mustWork = FALSE)
+      if (file.exists(ws_path)) {
+        ws_lines <- readLines(ws_path, warn = FALSE, encoding = "UTF-8")
+        for (k in c("version", "edition", "license", "rust-version", "authors")) {
+          pat <- paste0("^\\s*", k, "\\.workspace\\s*=\\s*true\\s*$")
+          if (any(grepl(pat, toml_lines))) {
+            hit <- grep(paste0("^\\s*", k, "\\s*="), ws_lines, value = TRUE)
+            if (length(hit)) {
+              toml_lines <- sub(pat, hit[1L], toml_lines)
+            }
+          }
+        }
+      }
+    }
+    writeLines(toml_lines, file.path(dst, "Cargo.toml"), useBytes = TRUE)
+    file.copy(file.path(local_dir, "src"), dst, recursive = TRUE)
+    writeLines('{"files":{},"package":null}', file.path(dst, ".cargo-checksum.json"), useBytes = TRUE)
+    invisible(TRUE)
   }
 
-  local_lkj <- normalizePath("../lkj/src/rust/core", mustWork = FALSE)
-  if (dir.exists(local_lkj)) {
-    dst_lkj <- file.path(vendor_dir, "lkj-core")
-    unlink(dst_lkj, recursive = TRUE)
-    dir.create(dst_lkj, recursive = TRUE, showWarnings = FALSE)
-    file.copy(file.path(local_lkj, "Cargo.toml"), file.path(dst_lkj, "Cargo.toml"), overwrite = TRUE)
-    file.copy(file.path(local_lkj, "src"), dst_lkj, recursive = TRUE)
-    writeLines('{"files":{},"package":null}', file.path(dst_lkj, ".cargo-checksum.json"), useBytes = TRUE)
-  }
-
-  local_xaoa <- normalizePath("../xaoa/src/rust/core", mustWork = FALSE)
-  if (dir.exists(local_xaoa)) {
-    dst_xaoa <- file.path(vendor_dir, "xaoa-core")
-    unlink(dst_xaoa, recursive = TRUE)
-    dir.create(dst_xaoa, recursive = TRUE, showWarnings = FALSE)
-    file.copy(file.path(local_xaoa, "Cargo.toml"), file.path(dst_xaoa, "Cargo.toml"), overwrite = TRUE)
-    file.copy(file.path(local_xaoa, "src"), dst_xaoa, recursive = TRUE)
-    writeLines('{"files":{},"package":null}', file.path(dst_xaoa, ".cargo-checksum.json"), useBytes = TRUE)
-  }
+  copy_sibling_crate("../maxentrust/src/rust/core", "maxentrust")
+  copy_sibling_crate("../lkj/src/rust/core", "lkj-core")
+  copy_sibling_crate("../xaoa/src/rust/core", "xaoa-core")
+  copy_sibling_crate("../xsolver/crates/xsolver-core", "xsolver-core", "../xsolver/Cargo.toml")
+  copy_sibling_crate("../xgrad/crates/xgrad-core", "xgrad-core", "../xgrad/Cargo.toml")
+  copy_sibling_crate("../xmanifold/crates/xmanifold-core", "xmanifold-core", "../xmanifold/Cargo.toml")
 }
 
 crates <- sort(list.dirs(vendor_dir, full.names = TRUE, recursive = FALSE))
@@ -119,7 +124,7 @@ writeLines(
 
 old_wd <- setwd(rust_dir)
 on.exit(setwd(old_wd), add = TRUE)
-tar_res <- system2("tar", c("-cJf", "vendor.tar.xz", "vendor"))
+tar_res <- utils::tar("vendor.tar.xz", files = "vendor", compression = "xz", tar = "internal")
 if (tar_res != 0L) stop("Failed to create vendor.tar.xz", call. = FALSE)
 unlink("vendor", recursive = TRUE)
 cat(sprintf("Created %s (%.2f MB) and inst/AUTHORS (%d crates).\n",

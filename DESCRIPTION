@@ -1,7 +1,7 @@
 Package: xmaxent
 Type: Package
 Title: Extended Maximum Entropy Species Distribution Modeling
-Version: 0.6.0
+Version: 0.7.0
 Authors@R: c(
     person(given = "Angel Luis", family = "Robles Fernandez",
            role = c("aut", "cre", "cph"),
@@ -16,22 +16,26 @@ Authors@R: c(
     person(given = "The authors of the dependency Rust crates", role = "ctb",
            comment = "see inst/AUTHORS file for details"))
 Description: Pure 'Rust' implementation of extended Maximum Entropy (Maxent)
-    species distribution modeling consuming 'maxentrust', 'lkj-core', and
-    'xaoa-core' with 'savvy' R bindings, extending Phillips et al. (2006)
+    species distribution modeling consuming 'maxentrust', 'lkj-core',
+    'xaoa-core', 'xsolver-core', 'xgrad-core', and 'xmanifold-core' with
+    'savvy' R bindings, extending Phillips et al. (2006)
     <doi:10.1016/j.ecolmodel.2005.03.026>. Wraps and extends Classic Java
     Maxent 3.4.4 (Phillips & Dudik regularization schedule, auto feature
-    classes, .lambdas I/O, TSS, Partial ROC, and jackknife) alongside nine
-    analytical-gradient routes (Proximal-Newton Active-Set with CD/Group-Lasso/
-    Newton-CG, LKJ C-vine factorization, Anderson-accelerated FISTA-BB, OWL-QN,
-    Bertsekas Two-Metric Projected Newton, Pseudo-Huber homotopy with bilevel
-    sensitivity, IRLS, and Hadamard), Elastic-Net and folded non-convex
-    MCP/SCAD penalties via LLA, Strong-Rule regularization paths, profile
-    likelihood, virtual worlds, exact ellipsoidal niche equivalence,
-    Meyer and Pebesma (2021) <doi:10.1111/2041-210X.13650> 7-regime Area of
-    Applicability and Extended Mobility-Oriented Parity (xMOP), and analytical
-    feature-space epistemic prediction uncertainty.
-URL: https://github.com/alrobles/xmaxent-devel
-BugReports: https://github.com/alrobles/xmaxent-devel/issues
+    classes, .lambdas I/O, TSS, Partial ROC, and jackknife) alongside
+    analytical-gradient and 'xsolver-core' routes (Proximal-Newton Active-Set
+    with CD/Group-Lasso/Newton-CG, LKJ C-vine factorization,
+    Anderson-accelerated FISTA-BB, OWL-QN, Bertsekas Two-Metric Projected Newton,
+    Pseudo-Huber homotopy with bilevel sensitivity, IRLS, and Hadamard),
+    Elastic-Net and folded non-convex MCP/SCAD penalties via LLA, Strong-Rule
+    regularization paths, pure-Rust profile likelihood, virtual worlds, exact
+    ellipsoidal niche equivalence, intrinsic Riemannian SPD and
+    Poly-Hyperbolic-Cholesky ellipsoidal MaxEnt, compiled differentiable
+    custom features, matrix-free implicit bilevel and Infinitesimal Jackknife
+    sensitivities, Meyer and Pebesma (2021) <doi:10.1111/2041-210X.13650>
+    7-regime Area of Applicability and Extended Mobility-Oriented Parity
+    (xMOP), and analytical feature-space epistemic prediction uncertainty.
+URL: https://github.com/alrobles/xmaxent
+BugReports: https://github.com/alrobles/xmaxent/issues
 License: GPL (>= 3)
 Depends: R (>= 4.1.0)
 Imports:
@@ -41,7 +45,14 @@ Suggests:
     rmarkdown,
     terra,
     testthat (>= 3.0.0)
-SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
+Enhances:
+    lkj,
+    sobol,
+    xaoa,
+    xgrad,
+    xmanifold,
+    xsolver
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.90.0)
 Encoding: UTF-8
 Language: en-US
 Roxygen: list(markdown = TRUE)

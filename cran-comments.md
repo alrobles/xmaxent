@@ -5,9 +5,11 @@
 
 ## R CMD check results
 
-0 errors | 0 package warnings | 3 notes
+0 errors | 0 package warnings | 4 notes
 
 * New submission.
+* Enhances not in mainstream repositories (optional sibling ecosystem packages
+  being released in coordinated waves).
 * Installed package size / Rust vendored crates (`tools/vendor.R` creates
-  offline `src/rust/vendor.tar.xz` and `inst/AUTHORS`).
+  offline `src/rust/vendor.tar.xz` and `inst/AUTHORS` for 18 crates).
 * Compiler flags (`-mno-omit-leaf-frame-pointer` from system R Makeconf).

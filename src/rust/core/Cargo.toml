@@ -1,8 +1,8 @@
 [package]
 name = "xmaxent-core"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.90"
 description = "Pure-Rust extended Maxent optimizers, splines, group-lasso, and likelihood diagnostics"
 license = "GPL-3.0-or-later"
 
@@ -13,3 +13,6 @@ crate-type = ["lib"]
 maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxentrust", default-features = false }
 lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }
 xaoa-core = { git = "https://github.com/alrobles/xaoa", package = "xaoa-core" }
+xsolver-core = { git = "https://github.com/alrobles/xsolver", package = "xsolver-core" }
+xgrad-core = { git = "https://github.com/alrobles/xgrad", package = "xgrad-core" }
+xmanifold-core = { git = "https://github.com/alrobles/xmanifold", package = "xmanifold-core" }

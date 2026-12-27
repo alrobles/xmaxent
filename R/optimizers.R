@@ -57,7 +57,9 @@ xmaxent_available_optimizers <- function() {
     "tmpn_orthant",
     "pseudo_huber",
     "irls_ridge",
-    "hadamard"
+    "hadamard",
+    "xsolver_prox",
+    "xsolver_newton_cg"
   )
 }
 
@@ -85,6 +87,8 @@ xmaxent_available_optimizers <- function() {
 #'   `"smooth_hinge"` features (default `1.0`).
 #' @param ispline_sign Default sign constraint (`1L`, `0L`, or `-1L`) for
 #'   unconstrained `"ispline"` features (default `1L`).
+#' @param custom_features Optional [xmaxent_custom_feature()] or list of
+#'   custom feature specifications compiled via `xgrad-core`.
 #' @return An `XMaxentSpace` object.
 #' @export
 #' @examples
@@ -105,7 +109,8 @@ xmaxent_space <- function(
     categorical = NULL,
     monotone = NULL,
     smooth_width = 1.0,
-    ispline_sign = 1L) {
+    ispline_sign = 1L,
+    custom_features = NULL) {
   scale_env <- match.arg(scale_env)
   if (is.data.frame(env)) {
     env <- as.list(env)
@@ -210,6 +215,22 @@ xmaxent_space <- function(
     mono_vec,
     isign
   )
+  if (!is.null(custom_features)) {
+    cf_list <- if (inherits(custom_features, "xmaxent_custom_feature")) {
+      list(custom_features)
+    } else if (is.list(custom_features)) {
+      custom_features
+    } else {
+      stop("`custom_features` must be an xmaxent_custom_feature or list of them.", call. = FALSE)
+    }
+    if (length(cf_list) > 0L) {
+      ok_cf <- vapply(cf_list, inherits, logical(1L), what = "xmaxent_custom_feature")
+      if (!all(ok_cf)) {
+        stop("All elements of `custom_features` must inherit from 'xmaxent_custom_feature'.", call. = FALSE)
+      }
+      xmaxent_append_custom_features_ffi(sp, cf_list)
+    }
+  }
   if (length(factor_levels) > 0L) {
     attr(sp, "factor_levels") <- factor_levels
   }
@@ -299,7 +320,7 @@ xmaxent_set_lambdas <- function(space, lambdas) {
 #' @param gamma Concavity parameter for `"mcp"` (`> 1`, default `3.0`) or
 #'   `"scad"` (`> 2`, default `3.7`). `NULL` uses the standard default.
 #' @param lla_steps Number of Local Linear Approximation stages for non-convex
-#'   penalties (default `3L`).
+#'   penalties (default `12L`).
 #' @param nonconvex_tau Tail penalty floor in `[0, 1]` for MCP/SCAD (default `0.02`).
 #' @param anderson_memory Anderson Type-II acceleration history size for `fista_bb`
 #'   (`0L` disables, default `5L`).
@@ -316,7 +337,8 @@ xmaxent_fit <- function(
     space,
     optimizer = c(
       "newton", "lkj_vine", "fista_bb", "owlqn", "tmpn_orthant",
-      "pseudo_huber", "irls_ridge", "hadamard", "sequential"
+      "pseudo_huber", "irls_ridge", "hadamard", "xsolver_prox",
+      "xsolver_newton_cg", "sequential"
     ),
     penalty = c("lasso", "group", "mcp", "scad", "group_mcp", "group_scad"),
     groups = NULL,

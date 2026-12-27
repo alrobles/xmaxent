@@ -40,6 +40,11 @@ pub fn compute_model_var_weights(
                 if v1 == v || v2 == v {
                     m.eval.accumulate_into(&sub_env, 0.5 * lj, &valid, &mut eta_v, &mut scratch);
                 }
+            } else if let crate::predict::ExtendedFeatureEval::CustomGraph(ref cf) = m.eval
+                && cf.var_indices.contains(&v)
+            {
+                let share = lj / (cf.var_indices.len().max(1) as f64);
+                m.eval.accumulate_into(&sub_env, share, &valid, &mut eta_v, &mut scratch);
             }
         }
         let mean = eta_v.iter().sum::<f64>() / (n_ref.max(1) as f64);

@@ -5,15 +5,16 @@
 <!-- badges: end -->
 
 Pure-Rust implementation of extended Maximum Entropy (MaxEnt) species
-distribution modeling (`v0.6.0`), consuming `maxentrust`, `lkj-core`, and
-`xaoa-core` with zero-copy `savvy` R bindings (`#![forbid(unsafe_code)]` in
-`xmaxent-core`).
+distribution modeling (`v0.7.0`), consuming `maxentrust`, `lkj-core`,
+`xaoa-core`, `xsolver-core`, `xgrad-core`, and `xmanifold-core` with zero-copy
+`savvy` R bindings (`#![forbid(unsafe_code)]` in `xmaxent-core`).
 
 ## Capabilities
 
-- **9 Analytical-Gradient Optimizers** (`xmaxent_fit()`, `xmaxent_benchmark_solvers()`):
-  - `lkj_vine`: Active-set Proximal-Newton with pivoted $K$-truncated LKJ C-vine curvature factorization ($O(NmK)$ build + $O(mK)$ sweeps, zero Cholesky).
-  - `newton`, `fista_bb` (Anderson `AA(5)`), `owlqn`, `tmpn_orthant`, `pseudo_huber` (with implicit bilevel sensitivity `xmaxent_bilevel_sensitivity()`), `irls_ridge`, `hadamard`, and Java-reference `sequential`.
+- **Analytical-Gradient & `xsolver-core` Optimizers** (`xmaxent_fit()`, `xmaxent_benchmark_solvers()`):
+  - `lkj_vine`, `xsolver_prox`, `xsolver_newton_cg` (Woodbury `lkj::CVineFactor` preconditioned), `newton`, `fista_bb` (`AA(5)`), `owlqn`, `tmpn_orthant`, `pseudo_huber`, `irls_ridge`, `hadamard`, and Java-reference `sequential`.
+- **Intrinsic Riemannian Ellipsoidal MaxEnt (`xmanifold-core`)**: `xmaxent_ellipsoid_fit()` (`"spd_log_chol"` and pole-free `"corr_phc"`), `xmaxent_phc_cor()`, and `xmaxent_canonicalize_ellipsoid()`.
+- **Compiled Custom Features & Implicit Sensitivity (`xgrad-core`)**: `xmaxent_custom_feature()`, `xmaxent_custom_feature_eval()`, and matrix-free `xmaxent_implicit_sensitivity()` (`"hyperpar"`, `"background_ij"`, `"presence_ij"`).
 - **Two-Layer Scaling, Basis Functions & Model Selection**: `scale_env = c("zscore", "maxent", "center", "robust")`, `smooth_hinge`, monotone `ispline`, `bspline`/`nspline` (with $C^1$ natural-spline boundary extrapolation), relaxed MLE refits (`xmaxent_refit()`), `experiment_key`-locked `xmaxent_compare()`, Elastic-Net/MCP/SCAD penalties, and Strong-Rule `xmaxent_path()`.
 - **Classic MaxEnt Parity & Ellipsoidal Equivalence**: `xmaxent_classic()`, `xmaxent_evaluate()`, `xmaxent_jackknife()`, `xmaxent_virtual_env()`, `xmaxent_vsp()`, `xmaxent_ellipsoid_to_maxent()`, `xmaxent_maxent_to_ellipsoid()`, `xmaxent_niche()`, and `xmaxent_profile_likelihood()`.
 - **Transferability Guardrails (`xaoa-core`)**: 7-regime `xmaxent_aoa()`, shrinkage-Mahalanobis `xmaxent_mop()` (`xMOP`), model-weighted `xmaxent_mess()` (`xMESS`), `xmaxent_spatial_folds()`, and unified `xmaxent_extrapolation()`.

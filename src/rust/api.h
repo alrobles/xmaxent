@@ -1,6 +1,15 @@
 SEXP savvy_ffi_evaluate_predictions__ffi(SEXP c_arg__presence, SEXP c_arg__background, SEXP c_arg__n_bootstrap, SEXP c_arg__max_omission, SEXP c_arg__seed);
 SEXP savvy_ffi_spatial_folds__ffi(SEXP c_arg__lon, SEXP c_arg__lat, SEXP c_arg__lonlat, SEXP c_arg__k, SEXP c_arg__seed);
+SEXP savvy_xmaxent_append_custom_features_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__specs);
+SEXP savvy_xmaxent_canonicalize_ellipsoid_ffi__ffi(SEXP c_arg__p, SEXP c_arg__sigma_plus, SEXP c_arg__sigma_minus, SEXP c_arg__rot);
+SEXP savvy_xmaxent_ellipsoid_fit_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__geometry, SEXP c_arg__method, SEXP c_arg__reg_tau, SEXP c_arg__reg_nu, SEXP c_arg__lkj_eta, SEXP c_arg__n_starts, SEXP c_arg__unit_samples, SEXP c_arg__max_iter, SEXP c_arg__grad_tol, SEXP c_arg__seed);
+SEXP savvy_xmaxent_eval_custom_feature_ffi__ffi(SEXP c_arg__op, SEXP c_arg__a, SEXP c_arg__b, SEXP c_arg__c, SEXP c_arg__consts, SEXP c_arg__theta, SEXP c_arg__env);
+SEXP savvy_xmaxent_implicit_sensitivity_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__lambdas, SEXP c_arg__mode, SEXP c_arg__grad_target, SEXP c_arg__val_env, SEXP c_arg__val_indices, SEXP c_arg__hyper_groups, SEXP c_arg__beta_multiplier, SEXP c_arg__min_deviation, SEXP c_arg__smoothing_eps, SEXP c_arg__alpha, SEXP c_arg__java_schedule, SEXP c_arg__solver, SEXP c_arg__tol, SEXP c_arg__max_iter);
 SEXP savvy_xmaxent_lkj_cor_ffi__ffi(SEXP c_arg__dim, SEXP c_arg__eta, SEXP c_arg__onion, SEXP c_arg__seed);
+SEXP savvy_xmaxent_phc_cor_ffi__ffi(SEXP c_arg__d, SEXP c_arg__w, SEXP c_arg__cor);
+SEXP savvy_xmaxent_profile_coef_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_target, SEXP c_arg__grid);
+SEXP savvy_xmaxent_profile_opt_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_l, SEXP c_arg__j_q, SEXP c_arg__z0_grid, SEXP c_arg__rel_flat, SEXP c_arg__g_flat);
+SEXP savvy_xmaxent_profile_q0_ffi__ffi(SEXP c_arg__sp, SEXP c_arg__active, SEXP c_arg__mle, SEXP c_arg__j_l, SEXP c_arg__j_q);
 
 // methods and associated functions for XMaxentAoa
 SEXP savvy_XMaxentAoa_info__ffi(SEXP self__);

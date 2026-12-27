@@ -31,7 +31,7 @@ impl AndersonAccelerator {
         if self.mem < 2 {
             return None;
         }
-        if self.hist.len() >= self.mem + 1 {
+        if self.hist.len() > self.mem {
             self.hist.pop_front();
         }
         self.hist.push_back((y_k.to_vec(), t_k.to_vec()));

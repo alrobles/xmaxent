@@ -142,11 +142,11 @@ pub fn minimize_lkj_vine(
         };
 
         if let Some(pos) = reused_pos {
-            if pos.len() < cached_ws.len() {
-                if let Some(ref v) = cached_vine {
-                    cached_vine = Some(restrict_vine_factor(v, &pos));
-                    cached_ws = ws.clone();
-                }
+            if pos.len() < cached_ws.len()
+                && let Some(ref v) = cached_vine
+            {
+                cached_vine = Some(restrict_vine_factor(v, &pos));
+                cached_ws = ws.clone();
             }
             h_reuses += 1;
             reuse_age += 1;
