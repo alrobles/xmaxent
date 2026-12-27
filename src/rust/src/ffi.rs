@@ -340,7 +340,7 @@ impl XMaxentSpace {
             feature_kinds: fkinds,
         };
         let res = optimize_featured_space(&mut self.space, kind, &opts).map_err(to_savvy_err)?;
-        opt_res_to_list(&res)
+        Ok(opt_res_to_list(&res)?.into())
     }
 
     pub fn beta_max(
@@ -456,7 +456,7 @@ impl XMaxentSpace {
         let _ = self.space.set_lambdas(&saved_lam);
         let _ = self.space.set_linear_predictor();
         let _ = self.space.set_density();
-        refit_to_sexp(&rr_res.map_err(to_savvy_err)?)
+        Ok(refit_to_sexp(&rr_res.map_err(to_savvy_err)?)?.into())
     }
 
     pub fn profile_data(&self, active: IntegerSexp) -> savvy::Result<Sexp> {

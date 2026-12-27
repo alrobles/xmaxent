@@ -190,7 +190,7 @@ pub(crate) fn summarize_env_vecs(env_vecs: &[Vec<f64>]) -> EnvSummaryStats {
     }
 }
 
-pub(crate) fn opt_res_to_list(res: &OptimizerResult) -> savvy::Result<Sexp> {
+pub(crate) fn opt_res_to_list(res: &OptimizerResult) -> savvy::Result<OwnedListSexp> {
     let mut out = OwnedListSexp::new(24, true)?;
     let _ = out.set_name_and_value(0, "optimizer", OwnedStringSexp::try_from_scalar(&res.optimizer)?);
     let _ = out.set_name_and_value(1, "loss", OwnedRealSexp::try_from_scalar(res.loss)?);
@@ -216,10 +216,10 @@ pub(crate) fn opt_res_to_list(res: &OptimizerResult) -> savvy::Result<Sexp> {
     let _ = out.set_name_and_value(21, "moment_residual", OwnedRealSexp::try_from_scalar(res.moment_residual)?);
     let _ = out.set_name_and_value(22, "smoothing_bias_bound", OwnedRealSexp::try_from_scalar(res.smoothing_bias_bound)?);
     let _ = out.set_name_and_value(23, "lambdas", OwnedRealSexp::try_from_slice(&res.lambdas)?);
-    Ok(out.into())
+    Ok(out)
 }
 
-pub(crate) fn refit_to_sexp(rr: &RefitResult) -> savvy::Result<Sexp> {
+pub(crate) fn refit_to_sexp(rr: &RefitResult) -> savvy::Result<OwnedListSexp> {
     let mut act_i32 = Vec::with_capacity(rr.active_indices.len());
     for &j in &rr.active_indices {
         act_i32.push(to_i32(j)?);
@@ -254,7 +254,7 @@ pub(crate) fn refit_to_sexp(rr: &RefitResult) -> savvy::Result<Sexp> {
     let _ = out.set_name_and_value(17, "vcov", OwnedRealSexp::try_from_slice(vcov_vec)?);
     let _ = out.set_name_and_value(18, "information", OwnedRealSexp::try_from_slice(&rr.information)?);
     let _ = out.set_name_and_value(19, "eigenvalues", OwnedRealSexp::try_from_slice(&rr.eigenvalues)?);
-    Ok(out.into())
+    Ok(out)
 }
 
 pub(crate) fn importance_to_sexp(rows: &[PredictiveImportanceRow]) -> savvy::Result<Sexp> {

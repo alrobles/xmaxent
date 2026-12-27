@@ -82,4 +82,19 @@ jobs:
           _R_CHECK_FORCE_SUGGESTS_: false
         run: |
           R CMD INSTALL --no-multiarch xmaxent_*.tar.gz
-          Rscript -e 'rcmdcheck::rcmdcheck(Sys.glob("xmaxent_*.tar.gz"), args = c("--no-manual", "--as-cran"), error_on = "warning")'
+          Rscript -e 'rcmdcheck::rcmdcheck(Sys.glob("xmaxent_*.tar.gz"), args = c("--no-manual", "--as-cran"), error_on = "warning", check_dir = "check")'
+
+      - name: Print R CMD check failure logs
+        if: failure()
+        shell: bash
+        run: |
+          for f in check/xmaxent.Rcheck/xmaxent-Ex.Rout.fail check/xmaxent.Rcheck/tests/testthat.Rout.fail; do
+            if [ -f "$f" ]; then
+              echo "=== $f ==="
+              tail -n 120 "$f"
+            fi
+          done
+          if [ -f check/xmaxent.Rcheck/00check.log ]; then
+            echo "=== 00check.log (tail) ==="
+            tail -n 120 check/xmaxent.Rcheck/00check.log
+          fi

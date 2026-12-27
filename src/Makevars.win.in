@@ -46,4 +46,8 @@ clean_intermediate: $(SHLIB)
 clean:
 	rm -Rf $(SHLIB) $(OBJECTS) $(STATLIB) ./rust/target ./rust/vendor $(CURDIR)/.cargo
 
+INIT_ALL_CFLAGS = $(ALL_CPPFLAGS) $(ALL_CFLAGS:-mno-omit-leaf-frame-pointer=)
+init.o: init.c
+	$(CC) $(INIT_ALL_CFLAGS) -c init.c -o init.o
+
 .PHONY: all $(STATLIB) clean_intermediate clean

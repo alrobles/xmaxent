@@ -51,9 +51,9 @@ pub fn xmaxent_ellipsoid_fit_ffi(
     )
     .map_err(to_savvy_err)?;
 
-    let fit_sexp = opt_res_to_list(&res.opt_result)?;
+    let fit_list = opt_res_to_list(&res.opt_result)?;
     let mut out = OwnedListSexp::new(6, true)?;
-    let _ = out.set_name_and_value(0, "fit", fit_sexp);
+    let _ = out.set_name_and_value(0, "fit", fit_list);
     let _ = out.set_name_and_value(1, "geometry", OwnedStringSexp::try_from_scalar(&res.geometry)?);
     let _ = out.set_name_and_value(2, "manifold_method", OwnedStringSexp::try_from_scalar(&res.method)?);
     let _ = out.set_name_and_value(3, "rgrad_norm", OwnedRealSexp::try_from_scalar(res.rgrad_norm)?);
