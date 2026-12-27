@@ -20,6 +20,9 @@ maxentrust = { git = "https://github.com/alrobles/maxentrust", package = "maxent
 lkj-core = { git = "https://github.com/alrobles/lkj", package = "lkj-core" }
 
 [profile.release]
+debug = 0
+lto = "thin"
+codegen-units = 1
 opt-level = 3
 
 [profile.dev]

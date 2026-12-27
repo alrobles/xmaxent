@@ -98,3 +98,20 @@ jobs:
             echo "=== 00check.log (tail) ==="
             tail -n 120 check/xmaxent.Rcheck/00check.log
           fi
+          Rscript -e '
+            if (file.exists("check/xmaxent.Rcheck/xmaxent-Ex.R")) {
+              out <- tempfile()
+              st <- system2(file.path(R.home("bin"), "Rscript"), "check/xmaxent.Rcheck/xmaxent-Ex.R", stdout = out, stderr = out)
+              cat(sprintf("=== xmaxent-Ex.R isolated exit status: %d (0x%08x) ===\n", st, as.integer(st)))
+              if (file.exists(out)) cat(paste(tail(readLines(out, warn = FALSE), 40), collapse = "\n"), "\n")
+            }
+            for (tf in sort(Sys.glob("tests/testthat/test-*.R"))) {
+              code <- sprintf("library(testthat); library(xmaxent); test_file(\"%s\")", tf)
+              out <- tempfile()
+              st <- system2(file.path(R.home("bin"), "Rscript"), c("-e", shQuote(code)), stdout = out, stderr = out)
+              cat(sprintf("TEST %s -> status %d (0x%08x)\n", basename(tf), st, as.integer(st)))
+              if (st != 0 && file.exists(out)) {
+                cat(paste(tail(readLines(out, warn = FALSE), 40), collapse = "\n"), "\n")
+              }
+            }
+          '
